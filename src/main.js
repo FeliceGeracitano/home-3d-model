@@ -644,12 +644,97 @@ const radWalnutTex = (vertical = false) => {         // RÅDMANSÖ walnut-effect
   if (vertical) { t.center.set(.5, .5); t.rotation = Math.PI / 2; }
   return t;
 };
-const paleOakTex = () => canvasTex(1024, 1, (g, rnd, N) => {      // natural pale oak, fine straight grain (Sklum Olea)
+const paleOakTex = () => canvasTex(1024, 1, (g, rnd, N) => {      // natural pale oak, fine straight grain
   g.fillStyle = '#d2b083'; g.fillRect(0, 0, N, N);
   for (let i = 0; i < 200; i++) {
     const y = rnd() * N, c = rnd() < .5 ? 'rgba(178,148,108,' : 'rgba(236,222,198,'; g.strokeStyle = c + (.1 + rnd() * .22) + ')'; g.lineWidth = .6 + rnd() * 2.2;
     g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= N; x += 32) g.lineTo(x, y + Math.sin(x / 170 + i) * 4); g.stroke();
   }
+});
+const jolieWoodTex = (base, dark, light) => {                     // vertical-grain oak/walnut for Sklum Jolie legs
+  const t = canvasTex(1024, 1, (g, rnd, N) => {
+    g.fillStyle = base; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 280; i++) {
+      const y = rnd() * N, c = rnd() < .55 ? dark : light; g.strokeStyle = c + (.10 + rnd() * .24) + ')'; g.lineWidth = .5 + rnd() * 2.4;
+      g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= N; x += 32) g.lineTo(x, y + Math.sin(x / 200 + i) * 3.5); g.stroke();
+    }
+    for (let i = 0; i < 650; i++) { g.fillStyle = dark + (.05 + rnd() * .1) + ')'; g.fillRect(rnd() * N, rnd() * N, 14 + rnd() * 48, .8 + rnd() * 1.1); }
+  });
+  t.center.set(.5, .5); t.rotation = Math.PI / 2; return t;
+};
+const morbylangaTex = (vertical = false, seed = 1) => {           // IKEA MÖRBYLÅNGA brown-stained rustic oak veneer (staves + cathedral grain + pores)
+  const t = canvasTex(1024, 1, (g, _rnd, N) => {
+    let s = (seed * 7919 + 137) % 2147483647;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#826348'; g.fillRect(0, 0, N, N);
+    // 4 edge-glued oak staves per plank with subtle tonal variation
+    const staves = 4, sh = N / staves;
+    for (let st = 0; st < staves; st++) {
+      const y0 = st * sh;
+      const tone = (rnd() - .5) * 20;
+      g.fillStyle = `rgb(${130 + tone | 0},${99 + tone * .8 | 0},${72 + tone * .65 | 0})`;
+      g.fillRect(0, y0, N, sh);
+      // Cathedral grain arches inside each stave
+      const cx = (.15 + rnd() * .7) * N, cy = y0 + (.25 + rnd() * .5) * sh;
+      for (let r = 0; r < 22; r++) {
+        const rx = 60 + r * (28 + rnd() * 8), ry = 5 + r * (sh / 24);
+        g.strokeStyle = r % 2 ? `rgba(56,37,22,${.14 + rnd() * .16})` : `rgba(164,130,98,${.09 + rnd() * .12})`;
+        g.lineWidth = .9 + rnd() * 2.1;
+        g.save(); g.beginPath(); g.rect(0, y0, N, sh); g.clip();
+        g.beginPath(); g.ellipse(cx, cy, rx, ry, (rnd() - .5) * .04, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+      // Fine straight flanking fibers along the stave
+      for (let i = 0; i < 95; i++) {
+        const y = y0 + rnd() * sh, c = rnd() < .62 ? 'rgba(52,34,20,' : 'rgba(166,132,100,';
+        g.strokeStyle = c + (.10 + rnd() * .24) + ')'; g.lineWidth = .5 + rnd() * 2.0;
+        g.beginPath(); g.moveTo(0, y);
+        for (let x = 0; x <= N; x += 32) g.lineTo(x, y + Math.sin(x / 180 + i + st * 3) * 3.2);
+        g.stroke();
+      }
+      // Subtle hairline stave glue line
+      if (st > 0) { g.fillStyle = 'rgba(42,27,16,.28)'; g.fillRect(0, y0, N, 1.5); }
+    }
+    // Deep open oak pores (characteristic of MÖRBYLÅNGA brushed veneer)
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = `rgba(38,24,14,${.09 + rnd() * .16})`;
+      g.fillRect(rnd() * N, rnd() * N, 10 + rnd() * 38, .8 + rnd() * 1.1);
+    }
+  });
+  if (vertical) { t.center.set(.5, .5); t.rotation = Math.PI / 2; }
+  return t;
+};
+const dynaMarbleTex = (seed = 1) => canvasTex(1024, 1, (g, _rnd, N) => {   // Beige Dyna natural marble: warm cream-beige + diagonal caramel/taupe & calcite veins
+  let s = (seed * 6151 + 41) % 2147483647;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // Soft warm cloudy cream-beige mineral base
+  const bg = g.createLinearGradient(0, 0, N, N);
+  bg.addColorStop(0, '#e5dbca'); bg.addColorStop(.5, '#dcd0bc'); bg.addColorStop(1, '#e7decb');
+  g.fillStyle = bg; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 42; i++) {
+    const x = rnd() * N, y = rnd() * N, rx = 80 + rnd() * 220, ry = 40 + rnd() * 140;
+    const gr = g.createRadialGradient(x, y, 4, x, y, rx);
+    const tone = rnd() < .5 ? 'rgba(186,164,136,' : 'rgba(244,238,226,';
+    gr.addColorStop(0, tone + (.12 + rnd() * .14) + ')'); gr.addColorStop(1, tone + '0)');
+    g.save(); g.translate(x, y); g.rotate((rnd() - .5) * 1.2); g.scale(1, ry / rx);
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  // Flowing diagonal Beige Dyna veins (broad golden-taupe bands + crisp dark & calcite hairlines)
+  const vein = (yStart, slope, amp, col, w, steps = 40) => {
+    g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round';
+    g.beginPath();
+    let y = yStart;
+    for (let k = 0; k <= steps; k++) {
+      const x = k / steps * N;
+      const dy = Math.sin(k * .42 + yStart * .02) * amp + (rnd() - .5) * amp * .45;
+      if (k === 0) g.moveTo(x, y + dy); else g.lineTo(x, y + dy);
+      y += slope * (N / steps);
+    }
+    g.stroke();
+  };
+  for (let i = 0; i < 14; i++) vein((rnd() - .3) * N * 1.4, .22 + rnd() * .28, 12 + rnd() * 18, `rgba(162,135,104,${.12 + rnd() * .16})`, 8 + rnd() * 18);
+  for (let i = 0; i < 24; i++) vein((rnd() - .3) * N * 1.4, .24 + rnd() * .26, 8 + rnd() * 14,  `rgba(122,96,70,${.14 + rnd() * .22})`,  1.2 + rnd() * 3.2);
+  for (let i = 0; i < 16; i++) vein((rnd() - .3) * N * 1.4, .22 + rnd() * .30, 6 + rnd() * 10,  `rgba(248,244,236,${.22 + rnd() * .25})`, .8 + rnd() * 2.0);
 });
 const lightOakTex = () => canvasTex(1024, 1, (g, rnd, N) => {
   g.fillStyle = '#d4a868'; g.fillRect(0, 0, N, N);
@@ -2202,6 +2287,54 @@ function crown(g, w, h, d) {
   }
   g.computeBoundingBox(); g.computeBoundingSphere();
 }
+// Chunky cross-hatched basketweave chenille maps (albedo + roughness + normal) for Sklum Lorea:
+// replicates the thick warp/weft chenille yarn grid, dark weave pockets, silvery pile sheen, and cloudy mottling
+const loreaChenilleMaps = (() => {
+  const N = 512;
+  const coarse = noiseField(N, 17, 26), med = noiseField(N, 29, 9), fine = noiseField(N, 43, 2), grain = noiseField(N, 61, 0);
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const rc = document.createElement('canvas'); rc.width = rc.height = N; const rg = rc.getContext('2d');
+  const nc = document.createElement('canvas'); nc.width = nc.height = N; const ng = nc.getContext('2d');
+  const img = g.createImageData(N, N), rimg = rg.createImageData(N, N), nimg = ng.createImageData(N, N);
+  const H = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    // Chunky 2x2 basketweave yarn relief (period 6 px) with organic slub thickness variation
+    const u = (x % 6) / 6 * Math.PI * 2, v = (y % 6) / 6 * Math.PI * 2;
+    const cell = ((x / 6 | 0) + (y / 6 | 0)) & 1;
+    const warp = Math.pow(Math.max(0, Math.sin(u)), .65) * (cell ? 1 : .42);
+    const weft = Math.pow(Math.max(0, Math.sin(v)), .65) * (cell ? .42 : 1);
+    const knot = Math.max(warp, weft);
+    const slub = (grain[i] - .5) * .28 + (fine[i] - .5) * .16;
+    const h = Math.max(0, Math.min(1, knot * .72 + .18 + slub));
+    H[i] = h;
+    // Mottled brushed-pile clouds + deep weave pockets + lighter yarn crests
+    const cloud = coarse[i] * .50 + med[i] * .34 + fine[i] * .16;
+    const lum = .48 + cloud * .36 + h * .30;
+    const val = Math.max(0, Math.min(255, Math.round(lum * 255)));
+    img.data[i * 4] = Math.min(255, val + 3); img.data[i * 4 + 1] = val; img.data[i * 4 + 2] = Math.max(0, val - 4); img.data[i * 4 + 3] = 255;
+    // Raised chenille yarn crests catch softer sheen; weave valleys stay deeply matte
+    const rv = Math.max(0, Math.min(255, Math.round((.99 - cloud * .18 - h * .14) * 255)));
+    rimg.data[i * 4] = rimg.data[i * 4 + 1] = rimg.data[i * 4 + 2] = rv; rimg.data[i * 4 + 3] = 255;
+  }
+  // Sobel normal map from the basketweave height field
+  const str = 3.2;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const xm = (x - 1 + N) % N, xp = (x + 1) % N, ym = (y - 1 + N) % N, yp = (y + 1) % N;
+    const dx = (H[y * N + xp] - H[y * N + xm]) * str, dy = (H[yp * N + x] - H[ym * N + x]) * str;
+    const l = Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+    nimg.data[i] = Math.round((-dx / l * .5 + .5) * 255);
+    nimg.data[i + 1] = Math.round((dy / l * .5 + .5) * 255);
+    nimg.data[i + 2] = Math.round((1 / l * .5 + .5) * 255);
+    nimg.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); rg.putImageData(rimg, 0, 0); ng.putImageData(nimg, 0, 0);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const rough = new THREE.CanvasTexture(rc);
+  const normal = new THREE.CanvasTexture(nc);
+  for (const tx of [map, rough, normal]) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(5.2, 3.2); }
+  return { map, rough, normal };
+})();
 const FM = {
   velvet: new THREE.MeshPhysicalMaterial({ color:0x4e5934, roughness:.9, diffuseRoughness:.8, sheen:1, sheenRoughness:.45, sheenColor:0x9aa36c }),
   linen:  new THREE.MeshPhysicalMaterial({ color:0xf3f1ec, roughness:.95, diffuseRoughness:.75 }),
@@ -2209,24 +2342,30 @@ const FM = {
   sofa:   new THREE.MeshStandardMaterial({ color:0xd5ccc3, roughness:1 }),
   alea:   new THREE.MeshStandardMaterial({ color:0x6f6660, roughness:1, bumpMap:wovenTex, bumpScale:.6 }),
   aleaChenille: new THREE.MeshPhysicalMaterial({ color:0x4a3a2f, roughness:.93, diffuseRoughness:.82, sheen:.85, sheenRoughness:.5, sheenColor:0x9a8a7e, bumpMap:wovenTex, bumpScale:.45 }),   // soft chenille pile
-  chairFab: new THREE.MeshPhysicalMaterial({ color:0xd2c8b9, roughness:.95, diffuseRoughness:.8, sheen:.6, sheenRoughness:.6, sheenColor:0xeeeae2, bumpMap:wovenTex, bumpScale:.5 }),
-  oleaOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.3, clearcoatRoughness:.3, ...wood(paleOakTex()) }),      // natural pale oak, satin varnish
-  nervoxiLeg: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.45, metalness:.1, ...wood(lightOakTex()) }),   // honey wood-effect powder coat
+  chairFab: new THREE.MeshPhysicalMaterial({ color:0xe7e2d9, roughness:.94, diffuseRoughness:.84, sheen:.82, sheenRoughness:.55, sheenColor:0xfbf9f5, bumpMap:wovenTex, bumpScale:.65 }),
+  jolieOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.18, clearcoatRoughness:.42, ...wood(jolieWoodTex('#c79e6d', 'rgba(148,104,58,', 'rgba(228,198,154,')) }),
+  jolieWalnut: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.54, clearcoat:.2, clearcoatRoughness:.38, ...wood(jolieWoodTex('#573b27', 'rgba(34,20,12,', 'rgba(116,82,54,')) }),
   duvet:  new THREE.MeshPhysicalMaterial({ color:0xf1efea, roughness:.92, diffuseRoughness:.75, side:THREE.DoubleSide, bumpMap:wovenTex, bumpScale:.25 }),
-  loreaPipe: new THREE.MeshStandardMaterial({ color:0x60695a, roughness:.9 }),
+  loreaPipe: new THREE.MeshStandardMaterial({ color:0x555e49, roughness:.94, map:loreaChenilleMaps.map, normalMap:loreaChenilleMaps.normal, normalScale:new THREE.Vector2(.75, .75) }),
   bedThrow: new THREE.MeshPhysicalMaterial({ color:0x9a9892, roughness:.95, diffuseRoughness:.8, side:THREE.DoubleSide, bumpMap:wovenTex, bumpScale:.3 }),
   fitted: new THREE.MeshPhysicalMaterial({ color:0xe7e4dd, roughness:.92, diffuseRoughness:.7 }),
   pillowBeige: new THREE.MeshPhysicalMaterial({ color:0xd9d1c4, roughness:.92, diffuseRoughness:.75 }),
   pillowGrey: new THREE.MeshPhysicalMaterial({ color:0x8c8b86, roughness:.92, diffuseRoughness:.75 }),
-  loreaChenille: new THREE.MeshPhysicalMaterial({ color:0x8a937d, roughness:.93, diffuseRoughness:.82, sheen:.8, sheenRoughness:.5, sheenColor:0xbcc2b2, bumpMap:wovenTex, bumpScale:.5 }),
-  pipeWhite: new THREE.MeshStandardMaterial({ color:0xf6f4ef, roughness:.85 }),   // contrast piping
+  loreaChenille: new THREE.MeshPhysicalMaterial({ color:0x6c765d, roughness:.95, roughnessMap:loreaChenilleMaps.rough, map:loreaChenilleMaps.map, normalMap:loreaChenilleMaps.normal, normalScale:new THREE.Vector2(.9, .9), diffuseRoughness:.88, sheen:.95, sheenRoughness:.45, sheenColor:0xb4bea5 }),
+  pipeWhite: new THREE.MeshStandardMaterial({ color:0xebe2d0, roughness:.88 }),   // contrast piping (warm cream / panna)
   kivik:  new THREE.MeshPhysicalMaterial({ color:0xc6b9a3, roughness:.98, diffuseRoughness:.85, sheen:.25, sheenRoughness:.8, sheenColor:0xe8e0d2, bumpMap:wovenTex, bumpScale:1.1 }),     // Tallmyra: nubby woven
   rug:    new THREE.MeshPhysicalMaterial({ color:0xd2c8b7, roughness:1, diffuseRoughness:.88, bumpMap:wovenTex, bumpScale:2 }),
   liberty: new THREE.MeshStandardMaterial({ color:0xdcd0bd, roughness:1, bumpMap:wovenTex, bumpScale:.6 }),
   veliro: new THREE.MeshPhysicalMaterial({ color:0xcdbfa6, roughness:.95, diffuseRoughness:.82, sheen:.7, sheenRoughness:.6, sheenColor:0xfff3df, bumpMap:wovenTex, bumpScale:.6 }),   // cream chenille (photo)
   emperador: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.32, map:emperadorTex() }),
+  dynaMarbleA: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.14, clearcoat:.85, clearcoatRoughness:.10, ior:1.52, envMapIntensity:1.15, map:dynaMarbleTex(1) }),
+  dynaMarbleB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.14, clearcoat:.85, clearcoatRoughness:.10, ior:1.52, envMapIntensity:1.15, map:dynaMarbleTex(9) }),
   lightOak: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.55, ...wood(lightOakTex()) }),
   tarseleOak: new THREE.MeshPhysicalMaterial({ color:0xdccdb8, roughness:.5, clearcoat:.45, clearcoatRoughness:.22, ...wood(lightOakTex()) }),   // oak veneer, clear lacquer
+  morbylangaOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 1), true) }),   // brown-stained oak plank A
+  morbylangaOakB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 7), true) }),  // brown-stained oak plank B (distinct grain)
+  morbylangaOakV: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.16, clearcoatRoughness:.42, ...wood(morbylangaTex(true, 3)) }),          // upright posts (vertical grain)
+  morbylangaEnd: new THREE.MeshStandardMaterial({ color:0x5d432e, roughness:.68 }),                                                                                   // end-grain finger joints
   powderBlack: new THREE.MeshStandardMaterial({ color:0x1c1d1e, roughness:.55, metalness:.35 }),
   powderWhite: new THREE.MeshStandardMaterial({ color:0xeeece7, roughness:.5, metalness:.15 }),
   poufBeige: new THREE.MeshPhysicalMaterial({ color:0xd8ccb8, roughness:1, diffuseRoughness:.85, bumpMap:wovenTex, bumpScale:1.4 }),
@@ -2351,7 +2490,7 @@ function sofaKivik() {
   // wide with flat tops (h ~60 from the photo, not published), a plain upholstered base, two 90 cm seat cushions, two tall back
   // cushions leaning on a low back frame, piped seams everywhere, small black block feet under the arms.
   const sx1 = SOFA_RIGHT_X, sx0 = sx1 - 228, by = SOFA_BACK_Y, D = 95, fy = by + D, F = fabric(FM.kivik), mid = (sx0 + sx1) / 2;
-  const PF = CHOICE.sofaColor === 'tallmyraBeigeBianco' ? FM.pipeWhite : F;   // optional contrast piping (white)
+  const PF = FM.pipeWhite;                                                         // white contrast piping on all KIVIK covers
   const H0 = 2.5, AH = 60, V = (x, z, y) => new THREE.Vector3(wx(x), z * S, wz(y));
   for (const [a, b] of [[sx0, sx0 + 24], [sx1 - 24, sx1]]) {
     soft(a, b, by, fy, H0, AH, F, 2.5);                                          // arm block
@@ -2410,14 +2549,15 @@ function boucleChair(cx, cy, rotY, legMat = M.walnut, chunky = false) {
 const ALEA_COLORS = [
   ['aleaMarrone','Ciniglia marrone scuro','#46372d'], ['aleaEcru','Ciniglia ecru','#e2dacb'],
 ];
+const PIPE_SW = 'inset 0 0 0 3px #ebe2d0, inset 0 0 0 4px rgba(0,0,0,.14)';
 const KIVIK_COLORS = [
-  ['tallmyraFumo','Tallmyra grigio fumo','#7d7a75'], ['tallmyraBeige','Tallmyra beige','#a99c8c'], ['tallmyraBeigeBianco','Tallmyra beige · bordini bianchi','#a99c8c','inset 0 0 0 3px #fbfaf6, inset 0 0 0 4px rgba(0,0,0,.12)'], ['tallmyraBN','Tallmyra bianco-nero','#aca9a4'], ['tallmyraBlu','Tallmyra blu','#3f4c61'],
+  ['tallmyraFumo','Tallmyra grigio fumo','#7d7a75'], ['tallmyraBeige','Tallmyra beige','#a99c8c'], ['tallmyraBN','Tallmyra bianco-nero','#aca9a4'], ['tallmyraBlu','Tallmyra blu','#3f4c61'],
   ['tallmyraVerdeC','Tallmyra verde chiaro','#979e8a'], ['tallmyraVerdeS','Tallmyra verde scuro','#404b39'],
   ['tibbleby','Tibbleby beige-grigio','#9a9387'], ['kelinge','Kelinge grigio-turchese','#54686a'],
   ['gunnaredBeige','Gunnared beige','#ac9f8c'], ['gunnaredBlu','Gunnared blu','#455265'], ['gunnaredFumo','Gunnared grigio fumo','#73706d'],
   ['gunnaredRosa','Gunnared marrone chiaro-rosa','#95786b'], ['gunnaredVerde','Gunnared verde chiaro','#8f957f'],
   ['tresundAntr','Tresund antracite','#404043'], ['tresundBeige','Tresund beige chiaro','#c2b9ac'],
-];
+].map(([id, name, hex]) => [id, `${name} · bordini panna`, hex, PIPE_SW]);
 const SOFA_COLORS = [...ALEA_COLORS, ...KIVIK_COLORS];
 const _white = new THREE.Color(0xffffff);
 function fabric(def) {
@@ -2452,6 +2592,60 @@ function diningTarsele(open) {
     for (const yy of [ya + .5, yb - 3.5]) bar(Math.min(inner, to), Math.max(inner, to), yy, yy + 3, under - 3, under);
   }
   const xs = open ? [tx - 64, tx, tx + 64] : [tx - 36, tx + 36];
+  return xs.flatMap(x => [[x, y0, -1], [x, y1, 1]]);
+}
+function diningMorbylanga() {
+  // IKEA MÖRBYLÅNGA dining table (503.862.45): 140 × 85 × h 75 cm, brown-stained oak veneer.
+  // Two-plank 4.2 cm top with crisp center seam floating 1.2 cm above two closed rectangular oak leg frames
+  // (115 cm clear between frames, 7 × 6 cm posts, recessed floor pads, top/bottom stretchers with exposed
+  // finger-joint corners) and recessed longitudinal apron rails bridging the shadow gap.
+  const tx = 887, ty = 405, L = 140, W = 85, H = 75, T = 4.2, GAP = 1.2;
+  const x0 = tx - L / 2, x1 = tx + L / 2, y0 = ty - W / 2, y1 = ty + W / 2;
+  const topBot = H - T, frameTop = topBot - GAP;                       // top 70.8→75, leg frame top 69.6
+  const B = .3;                                                        // 3 mm chamfer inset so outer plank bounds are exact
+  const plank = (ya, yb, mat) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(wx(x0 + B), -wz(yb - B)); sh.lineTo(wx(x1 - B), -wz(yb - B));
+    sh.lineTo(wx(x1 - B), -wz(ya + B)); sh.lineTo(wx(x0 + B), -wz(ya + B)); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth:(T - 2 * B) * S, bevelEnabled:true, bevelThickness:B * S, bevelSize:B * S, bevelSegments:2 });
+    g.rotateX(-Math.PI / 2);
+    // Clean plank-aligned UVs: u along the 140 cm length, v across the 42 cm plank width
+    const P = g.attributes.position, UV = g.attributes.uv, xMin = wx(x0), zMin = wz(ya), len = L * S, wid = (yb - ya) * S;
+    for (let i = 0; i < P.count; i++) UV.setXY(i, (P.getX(i) - xMin) / len, (P.getZ(i) - zMin) / wid);
+    UV.needsUpdate = true;
+    const m = new THREE.Mesh(g, mat); m.position.y = (topBot + B) * S; m.castShadow = m.receiveShadow = true; G.furniture.add(m);
+  };
+  plank(y0, ty - .4, FM.morbylangaOak);                                // plank 1 (42.1 cm wide)
+  plank(ty + .4, y1, FM.morbylangaOakB);                               // plank 2 (42.1 cm wide) — real 8 mm open slot between planks
+  const post = (a, b, c, d, z0, z1) => soft(a, b, c, d, z0, z1, FM.morbylangaOakV, .35);
+  const rail = (a, b, c, d, z0, z1) => soft(a, b, c, d, z0, z1, FM.morbylangaOak, .35);
+  const finger = (a, b, c, d, z0, z1) => soft(a, b, c, d, z0, z1, FM.morbylangaEnd, .12);
+  const P = 7, Q = 6, fy0 = y0 + 3.5, fy1 = y1 - 3.5;                  // leg frame: 7 cm along L × 6 cm across W, inset 3.5 cm
+  for (const [a, sgn] of [[x0, 1], [x1, -1]]) {
+    const fa = a + sgn * 5.5, fb = fa + sgn * P, xa = Math.min(fa, fb), xb = Math.max(fa, fb);   // 115 cm clear between frames
+    // Upright posts (vertical grain) resting on subtle 0.8 cm corner feet
+    post(xa, xb, fy0, fy0 + Q, 0, frameTop);
+    post(xa, xb, fy1 - Q, fy1, 0, frameTop);
+    // Bottom & top cross-bars (horizontal grain)
+    rail(xa, xb, fy0 + Q, fy1 - Q, 1.0, 7.0);
+    rail(xa, xb, fy0 + Q, fy1 - Q, frameTop - 6.0, frameTop);
+    // Exposed 3-finger box-joint end-grain inlays on outer faces of top & bottom corners
+    for (const [cy0, cy1] of [[fy0, fy0 + Q], [fy1 - Q, fy1]]) {
+      const oy = cy0 === fy0 ? cy0 - .08 : cy1 - .12;
+      for (const z0 of [1.0, frameTop - 6.0]) {
+        finger(xa + .2, xa + 1.9, oy, oy + .2, z0 + .1, z0 + 5.9);
+        finger(xa + 3.0, xa + 4.4, oy, oy + .2, z0 + .1, z0 + 5.9);
+        finger(xb - 1.7, xb - .2, oy, oy + .2, z0 + .1, z0 + 5.9);
+      }
+    }
+  }
+  // Recessed longitudinal apron rails under the top (bridging the 1.2 cm shadow gap between frames and top)
+  const ix0 = x0 + 5.5 + P, ix1 = x1 - 5.5 - P;
+  rail(ix0 - 1, ix1 + 1, fy0 + 7.5, fy0 + 11.0, frameTop - 4.5, topBot + .1);
+  rail(ix0 - 1, ix1 + 1, fy1 - 11.0, fy1 - 7.5, frameTop - 4.5, topBot + .1);
+  // Subtle recessed support pads on top of the cross-bars under the center planks
+  for (const x of [x0 + 5.5 + P / 2, x1 - 5.5 - P / 2]) rail(x - 2.5, x + 2.5, fy0 + 9, fy1 - 9, frameTop - .1, topBot + .1);
+  const xs = [tx - 30, tx + 30];                                       // 4 chairs fitting cleanly inside the 115 cm span
   return xs.flatMap(x => [[x, y0, -1], [x, y1, 1]]);
 }
 // Rug colours: neutrals and deep tones that work with oak parquet and the sofa palette
@@ -2512,70 +2706,182 @@ function ellPath(a, b, zc, zFront, nArm = 8, nArc = 48) {
   return P;
 }
 const box = (w, h, d, mat, x, y, z, r = .004, ry = 0) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; return m; };
-const OLEA_COLORS = [
-  ['oBoucleBeige','Bouclé beige crema','#d8d1c5'], ['oGrano','Ciniglia marrone grano','#a2835f'], ['oArmy','Ciniglia verde army','#5c5e44'],
-  ['oCaffe','Ciniglia marrone caffè','#584333'], ['oTerracotta','Bouclé terracotta','#a45e44'],
+const JOLIE_COLORS = [
+  ['jolieCrema',      'Ciniglia bianco crema · legno naturale', '#e7e2d9'],
+  ['jolieBeige',      'Ciniglia beige caldo · legno naturale',  '#d6cab8'],
+  ['jolieGrano',      'Ciniglia marrone grano · legno naturale','#b9a894'],
+  ['jolieSalvia',     'Ciniglia verde salvia · legno naturale', '#8a947d'],
 ];
-const NERVOXI_COLORS = [
-  ['nTessutoBeige','Tessuto beige crema','#d2c8b9'], ['nBoucleBeige','Bouclé beige crema','#d8d1c5'], ['nArmy','Ciniglia verde army','#5c5e44'],
-  ['nCaffe','Ciniglia marrone caffè','#584333'], ['nGrano','Tessuto marrone grano','#a2835f'],
+const JOLIE_DARK_COLORS = [
+  ['jolieGranoScuro', 'Ciniglia marrone grano · legno scuro',   '#b9a894'],
+  ['jolieCremaScuro', 'Ciniglia bianco crema · legno scuro',    '#e7e2d9'],
+  ['jolieSalviaScuro','Ciniglia verde salvia · legno scuro',    '#8a947d'],
 ];
 function chairFabric(pal) {
-  const c = pal.find(x => x[0] === CHOICE.chairColor) || pal[0], F = FM.chairFab, boucle = /boucle/i.test(c[0]);
-  F.color.set(c[2]); F.sheenColor.set(c[2]).lerp(_white, .35); F.bumpMap = boucle ? plasterTex : wovenTex; F.bumpScale = boucle ? 1.8 : .5; F.needsUpdate = true;
+  const c = pal.find(x => x[0] === CHOICE.chairColor) || pal[0], F = FM.chairFab;
+  F.color.set(c[2]); F.sheenColor.set(c[2]).lerp(_white, .42); F.needsUpdate = true;
   return F;
 }
-function oleaChair(cx, cy, rotY) {
-  // Sklum Olea (dimensioned photo): 59 × 53 × h 72, seat 49 front / 47 back at h 49, arms 67, legs 35. Soft lines:
-  // slim front posts (4 × 5.5, well-rounded) rising to the arm ends, wide flat rear legs set along the back curve,
-  // a thin bent-oak shell that is 72 high at the back and sweeps smoothly down to the posts at 67, lined with a 20 cm
-  // padded band with soft edges; a plump, very rounded 8 cm bouclé cushion on a recessed oak apron.
-  const g = new THREE.Group(), oak = FM.oleaOak, F = chairFabric(OLEA_COLORS);
-  const a = .282, b = .255, zc = 0, zP = -.236;                          // shell: half-width, depth behind centre, front post z
-  const ease = x => x * x * (3 - 2 * x);
-  const drop = s => ease(Math.max(0, 1 - Math.min(s, 1 - s) / .34));    // 0 at the back → 1 at the arm ends, gentle
-  const shell = ellPath(a, b, zc, zP + .012, 10, 56);
-  g.add(sweep(shell, s => ({ y0:.50 + .05 * drop(s), y1:.72 - .05 * drop(s), t:.013, r:.006 }), oak));
-  const pad = ellPath(a, b, zc, zP + .07, 8, 56);                        // padded lining stops short of the posts
-  g.add(sweep(pad, s => ({ y0:.518 + .04 * drop(s), y1:.712 - .05 * drop(s), t:.045, r:.02 }), F, .013));
-  for (const sx of [-1, 1]) {
-    g.add(box(.04, .67, .055, oak, sx * (a - .008), .335, zP, .014));                            // front post → arm end
-    const t = Math.PI / 2 - sx * .95, px = Math.cos(t) * (a - .02), pz = zc + Math.sin(t) * (b - .02);   // right under the shell
-    const ang = Math.atan2(-a * Math.sin(t), b * Math.cos(t));                                      // along the shell tangent
-    const leg = box(.08, .502, .028, oak, px, .251, pz, .012); leg.rotation.y = -ang; g.add(leg);   // wide flat rear leg up to the shell
-    const fx = sx * (a - .03), fz = zP + .02, L = Math.hypot(px - fx, pz - fz);                      // side apron: front post → rear leg
-    const ap = box(.024, .055, L, oak, (px + fx) / 2, .405, (pz + fz) / 2, .009); ap.rotation.y = Math.atan2(px - fx, pz - fz); g.add(ap);
+// Shared procedural geometries for Sklum Jolie dining chair (built once, reused for all 4/6 chairs):
+// 50 × 54 × h 74 cm, round Ø50 cm × 9 cm seat (39→48 cm), 15 cm curved bolster backrest (59→74 cm),
+// four tangential flat-oval wood legs (front to 43.5 cm, rear curving smoothly behind backrest to 72.5 cm).
+let JOLIE_GEO = null;
+function getJolieGeo() {
+  if (JOLIE_GEO) return JOLIE_GEO;
+  // 1. Round upholstered seat cushion (LatheGeometry with plump crown + perimeter top-stitch groove)
+  const seatPts = [
+    [0.000, 0.390], [0.165, 0.391], [0.218, 0.395], [0.238, 0.402], [0.247, 0.413],
+    [0.250, 0.427], [0.251, 0.443], [0.249, 0.453], [0.2465, 0.457], [0.2485, 0.461],
+    [0.246, 0.467], [0.237, 0.472], [0.216, 0.4755], [0.175, 0.478], [0.110, 0.4795], [0.000, 0.480],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const seat = new THREE.LatheGeometry(seatPts, 72);
+  seat.computeVertexNormals();
+  // Re-map UVs: planar on top/bottom (no polar pinch), cylindrical on side boxing band
+  {
+    const P = seat.attributes.position, Nn = seat.attributes.normal, UV = seat.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      if (Math.abs(Nn.getY(i)) > .55) UV.setXY(i, x * 2.2 + .5, z * 2.2 + .5);
+      else UV.setXY(i, (Math.atan2(x, z) / (Math.PI * 2) + .5) * 3.4, (y - .39) * 2.2);
+    }
+    UV.needsUpdate = true;
   }
-  g.add(box(2 * (a - .045), .055, .024, oak, 0, .405, zP + .03, .009));                            // front apron, recessed
-  const seat = puffy(CX - 24.5, CX + 24.5, CY - 19.5, CY + 25, 42, 48, F, 4.5, 1.6, 1.2);          // plump cushion, crown → 49.5
-  G.furniture.remove(seat); seat.position.set(0, .45, -.035); seat.rotation.y = Math.PI; g.add(seat);   // front bulge toward the front (−z)
-  g.position.set(wx(cx), 0, wz(cy)); g.rotation.y = rotY; G.furniture.add(g);
-}
-function nervoxiChair(cx, cy, rotY) {
-  // Sklum Nervoxi (dimensioned photo): 57 × 60 × h 79, seat 48 front / 46 back at h 49, arms 67, frame at 40.
-  // One plump upholstered band (6 cm thick, rounded) — 24 cm tall at the back (55→79), tapering into 9 cm armrests
-  // (58→67) carried by the front legs; 12 cm gap above the seat. Tapered round legs Ø 2 → 3 cm in honey wood-effect
-  // metal, front legs up to the arms, rear legs splayed back up to the band; thin apron under a 6 cm seat cushion.
-  const g = new THREE.Group(), wood = FM.nervoxiLeg, F = chairFabric(NERVOXI_COLORS);
-  const a = .27, b = .22, zc = .02, zF = -.20, path = ellPath(a, b, zc, zF);
-  g.add(sweep(path, s => { const w = Math.pow(Math.sin(Math.PI * s), 1.15); return { y0:.58 - .03 * w, y1:.67 + .12 * w, t:.06, r:.026 }; }, F));
-  const leg = (x0, z0, x1, y1, z1) => {
-    const A = new THREE.Vector3(x0, 0, z0), B = new THREE.Vector3(x1, y1, z1), d = B.clone().sub(A);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(.015, .01, d.length(), 20), wood);
-    m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = m.receiveShadow = true; g.add(m);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .006, 16), FM.metal); cap.position.set(x0, .003, z0); g.add(cap);   // floor glide
+  const piping = new THREE.TorusGeometry(0.2472, 0.0020, 10, 72);
+  piping.rotateX(Math.PI / 2); piping.translate(0, 0.457, 0);
+  const dustCover = new THREE.CylinderGeometry(0.205, 0.205, 0.004, 36);
+  dustCover.translate(0, 0.389, 0);
+
+  // 2. Curved wrap-around backrest cushion (parametric superellipse bolster with seamless pillowed ends + center seam)
+  const NU = 64, NV = 28, backPos = [], backUV = [], backIdx = [];
+  const rx = 0.232, rz = 0.230, zc = 0.025, yMid = 0.665, maxAng = 1.24, tilt = 0.108;
+  const H0 = 0.075, T0 = 0.033;
+  for (let i = 0; i <= NU; i++) {
+    const u = -Math.cos(i / NU * Math.PI);                             // cosine-clustered toward ±1 for smooth rounded ends
+    const au = Math.abs(u), cap = au <= .78 ? 1 : Math.sqrt(Math.max(0, 1 - ((au - .78) / .22) ** 2));
+    const th = u * maxAng, st = Math.sin(th), ct = Math.cos(th);
+    const sx = rx * st, sz = zc + rz * ct;
+    // Outward normal to ellipse in XZ, tilted slightly backward for ergonomic recline
+    let nx = rz * st, nz = rx * ct; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+    const ctilt = Math.cos(tilt), stilt = Math.sin(tilt);
+    const nVec = [nx * ctilt, -stilt, nz * ctilt];
+    const uVec = [nx * stilt,  ctilt, nz * stilt];
+    const H = H0 * cap, T = T0 * cap;
+    const seam = 1 - .04 * Math.exp(-((u / .022) ** 2));               // subtle vertical upholstery center seam
+    for (let j = 0; j <= NV; j++) {
+      const phi = j / NV * Math.PI * 2, c = Math.cos(phi), s = Math.sin(phi);
+      const sc = Math.sign(c) * Math.pow(Math.abs(c), .78) * (c < 0 ? seam : 1);
+      const ss = Math.sign(s) * Math.pow(Math.abs(s), .78);
+      const px = sx + nVec[0] * (T * sc) + uVec[0] * (H * ss);
+      const py = yMid + nVec[1] * (T * sc) + uVec[1] * (H * ss);
+      const pz = sz + nVec[2] * (T * sc) + uVec[2] * (H * ss);
+      backPos.push(px, py, pz);
+      backUV.push((u * .5 + .5) * 1.4, j / NV * .9);
+    }
+  }
+  const stride = NV + 1;
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+    const a = i * stride + j, b = (i + 1) * stride + j, c = (i + 1) * stride + j + 1, d = i * stride + j + 1;
+    backIdx.push(a, b, c, a, c, d);
+  }
+  const back = new THREE.BufferGeometry();
+  back.setAttribute('position', new THREE.Float32BufferAttribute(backPos, 3));
+  back.setAttribute('uv', new THREE.Float32BufferAttribute(backUV, 2));
+  back.setIndex(backIdx); back.computeVertexNormals();
+
+  // 3. Swept tangential flat-oval solid wood leg helper (local +x tangent width, +z outward radial thickness, +y height)
+  const makeLeg = (curvePts, w = 0.056, t = 0.022, r = 0.0088) => {
+    const hw = w / 2, ht = t / 2, rr = Math.min(r, hw * .95, ht * .95);
+    const prof = [], K = 5;
+    const arc = (cx, cz, a0) => { for (let k = 0; k <= K; k++) { const a = a0 + k / K * Math.PI / 2; prof.push([cx + Math.cos(a) * rr, cz + Math.sin(a) * rr]); } };
+    arc(hw - rr, ht - rr, 0); arc(-hw + rr, ht - rr, Math.PI / 2); arc(-hw + rr, -ht + rr, Math.PI); arc(hw - rr, -ht + rr, 3 * Math.PI / 2);
+    const M_ = prof.length;
+    // Perimeter cumulative U for clean wood-grain wrap
+    const pU = [0];
+    for (let k = 1; k <= M_; k++) { const a = prof[k - 1], b = prof[k % M_]; pU.push(pU[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const perim = pU[M_];
+
+    // Smooth spline in (zOffset, y) + rounded dome top cap (5 rings tapering to top center)
+    const spline = new THREE.SplineCurve(curvePts.map(([z, y]) => new THREE.Vector2(z, y)));
+    const bodySteps = Math.max(12, Math.round((curvePts[curvePts.length - 1][1] - curvePts[0][1]) * 55));
+    const rings = [];
+    for (let i = 0; i <= bodySteps; i++) {
+      const p = spline.getPoint(i / bodySteps), tan = spline.getTangent(i / bodySteps).normalize();
+      rings.push({ z: p.x, y: p.y, tz: tan.x, ty: tan.y, sw: 1, st: 1 });
+    }
+    // Rounded top dome (continues along top tangent for 9 mm)
+    const top = rings[rings.length - 1], domeH = 0.0095;
+    for (let k = 1; k <= 5; k++) {
+      const a = k / 5 * Math.PI / 2, s = Math.cos(a), d = Math.sin(a) * domeH;
+      rings.push({ z: top.z + top.tz * d, y: top.y + top.ty * d, tz: top.tz, ty: top.ty, sw: Math.max(.02, s), st: Math.max(.02, s) });
+    }
+    const P = [], UV = [], idx = [], NR = rings.length;
+    for (let i = 0; i < NR; i++) {
+      const { z, y, tz, ty, sw, st } = rings[i];
+      // Outward normal perpendicular to leg axis in (z, y): (nz, ny) = (ty, -tz)
+      const nz = ty, ny = -tz;
+      for (let k = 0; k <= M_; k++) {
+        const [px, pz] = prof[k % M_];
+        P.push(px * sw, y + ny * pz * st, z + nz * pz * st);
+        UV.push(pU[k] / perim * 1.4, y * 1.6);                         // vertical grain along y
+      }
+    }
+    const rStride = M_ + 1;
+    for (let i = 0; i < NR - 1; i++) for (let k = 0; k < M_; k++) {
+      const a = i * rStride + k, b = i * rStride + k + 1, c = (i + 1) * rStride + k + 1, d = (i + 1) * rStride + k;
+      idx.push(a, c, b, a, d, c);                                      // outward-facing
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
   };
-  for (const sx of [-1, 1]) {
-    leg(sx * .275, -.27, sx * (a - .03), .585, zF + .035);                 // front leg → under the armrest
-    leg(sx * .262, .29, sx * .205, .565, .165);                            // rear leg → under the back band
+
+  // Front leg: straight vertical 0.4 cm → 42.6 cm (+ 0.95 cm rounded dome → 43.55 cm)
+  const frontLeg = makeLeg([[0, 0.004], [0, 0.20], [0, 0.426]]);
+  // Back leg: straight vertical to seat bottom (39 cm), then smooth outward curve behind backrest to 72.5 cm
+  const backLeg = makeLeg([
+    [0.000, 0.004], [0.000, 0.200], [0.000, 0.375],
+    [0.004, 0.435], [0.015, 0.505], [0.027, 0.585], [0.035, 0.655], [0.042, 0.716],
+  ]);
+  // Floor glide pad matching leg cross-section
+  const glide = new RoundedBoxGeometry(0.052, 0.004, 0.019, 2, 0.006);
+  glide.translate(0, 0.002, 0);
+
+  JOLIE_GEO = { seat, piping, dustCover, back, frontLeg, backLeg, glide };
+  return JOLIE_GEO;
+}
+function jolieChair(cx, cy, rotY, dark = false, fabHex = '#e7e2d9') {
+  // Sklum Jolie dining chair in chenille + oak / dark walnut: 50 × 54 × h 74, seat Ø50 at h 48, backrest 15 cm.
+  const g = new THREE.Group();
+  const woodMat = dark ? FM.jolieWalnut : FM.jolieOak;
+  const F = FM.chairFab; F.color.set(fabHex); F.sheenColor.set(fabHex).lerp(_white, .42); F.needsUpdate = true;
+  const geo = getJolieGeo();
+  const addM = (geometry, mat) => { const m = new THREE.Mesh(geometry, mat); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+
+  addM(geo.seat, F);
+  addM(geo.piping, F);
+  addM(geo.dustCover, FM.powderBlack);
+  addM(geo.back, F);
+
+  // 4 tangential legs at the diagonal corners of the Ø50 cm seat (front 35 cm apart, front-to-back 36 cm)
+  const legPos = [
+    [-0.175, -0.181, geo.frontLeg],
+    [ 0.175, -0.181, geo.frontLeg],
+    [-0.175,  0.183, geo.backLeg],
+    [ 0.175,  0.183, geo.backLeg],
+  ];
+  for (const [lx, lz, lgeo] of legPos) {
+    const ry = Math.atan2(lx, lz);
+    const leg = addM(lgeo, woodMat); leg.position.set(lx, 0, lz); leg.rotation.y = ry;
+    const pad = addM(geo.glide, FM.powderBlack); pad.position.set(lx, 0, lz); pad.rotation.y = ry;
   }
-  const rail = (w, d, x, z) => g.add(box(w, .03, d, wood, x, .415, z, .006));
-  rail(.47, .02, 0, -.215); rail(.45, .02, 0, .175); rail(.02, .39, -.236, -.02); rail(.02, .39, .236, -.02);   // apron 40→43
-  const seat = puffy(CX - 23.8, CX + 23.8, CY - 20.5, CY + 23.5, 43, 48.2, F, 2.6, .8, .5);                  // cushion, crown → 49
-  G.furniture.remove(seat); seat.position.set(0, .456, -.02); seat.rotation.y = Math.PI; g.add(seat);
-  for (const sx of [-1, 1]) for (const z of [-.17, .13]) {                                                     // visible bolt heads
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .004, 12), FM.metal); bolt.rotation.z = Math.PI / 2; bolt.position.set(sx * .247, .415, z); g.add(bolt);
-  }
+  // Under-seat wooden stretcher frame connecting the 4 legs cleanly right beneath the cushion (y = 38.8 cm)
+  g.add(box(0.35, 0.020, 0.020, woodMat, 0, 0.388, -0.176, 0.007));
+  g.add(box(0.35, 0.020, 0.020, woodMat, 0, 0.388,  0.178, 0.007));
+  g.add(box(0.020, 0.020, 0.354, woodMat, -0.170, 0.388, 0.001, 0.007));
+  g.add(box(0.020, 0.020, 0.354, woodMat,  0.170, 0.388, 0.001, 0.007));
+
   g.position.set(wx(cx), 0, wz(cy)); g.rotation.y = rotY; G.furniture.add(g);
 }
 // Brushed brass material shared by wall lights (e.g. Westwing Atlanta bedside lamps)
@@ -2724,7 +3030,7 @@ function livingWallLights(make = bayonaLamp) {   // living room wall sconces at 
 // Headboard against bedroom 1's east wall (x 354), centred between the two doors.
 // Chunky padded headboard and a deep upholstered lift-up storage base with softly rounded edges, chenille cover.
 const BED_COLORS = [
-  ['salvia','Ciniglia verde salvia','#75806a'], ['biancoSporco','Ciniglia bianco sporco','#e4ddd0'], ['granoBoucle','Bouclé marrone grano','#a2876a'],
+  ['salvia','Ciniglia verde salvia','#6c765d'], ['biancoSporco','Ciniglia bianco sporco','#e4ddd0'], ['granoBoucle','Bouclé marrone grano','#a2876a'],
 ];
 // Bedroom 1 — paint for the wall behind the bed only, grouped by palette (screen colours, indicative)
 const BEDWALL_GROUPS = [
@@ -2787,24 +3093,85 @@ function bedLorea(mat) {
   // headboard panel standing on its own feet down to the floor, with a sewn flange round its top and sides; a
   // lift-up base whose loose cover falls to the floor, softly rounded top edge, kick pleats at the two foot corners.
   // Made up: white duvet falling past the base edge, grey throw over the foot, beige sleeping pillows, grey in front.
-  const cy = 301.5, hb = 354, W = mat + 16, L = 216, HT = 8, F = FM.loreaChenille;
+  const cy = 301.5, hb = 354, W = mat + 16, L = 216, HT = 10, F = FM.loreaChenille;
   const c = BED_COLORS.find(b => b[0] === CHOICE.bedColor) || BED_COLORS[0];
-  F.color.set(c[2]); F.sheenColor.set(c[2]).lerp(_white, .4);
-  F.bumpScale = c[0] === 'granoBoucle' ? 1.6 : 1.1; F.bumpMap = c[0] === 'granoBoucle' ? plasterTex : wovenTex; F.needsUpdate = true;
-  const PF = FM.loreaPipe; PF.color.set(c[2]).multiplyScalar(.9);
+  F.color.set(c[2]); F.sheenColor.set(c[2]).lerp(_white, .36);
+  F.normalScale.setScalar(c[0] === 'granoBoucle' ? 1.25 : .92); F.needsUpdate = true;
+  const PF = FM.loreaPipe; PF.color.set(c[2]).multiplyScalar(.76); PF.needsUpdate = true;
   const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x * S, y * S, z * S);
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x * S, y * S, z * S); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  // headboard: 8 cm panel from the floor to 97, slightly crowned front, flange 1 cm proud round the top and sides
-  add(cushionGeo(W - 2, 96, HT, 2.5, 0, .8), F, 0, 1 + 48, HT / 2);
-  const fl = (x0, x1, y0, y1) => add(new RoundedBoxGeometry((x1 - x0) * S, (y1 - y0) * S, 1.2 * S, 2, .5 * S), PF, (x0 + x1) / 2, (y0 + y1) / 2, HT - 1.2);
-  fl(-W / 2, W / 2, 96.2, 97.6); fl(-W / 2, -W / 2 + 1.4, 1, 97.6); fl(W / 2 - 1.4, W / 2, 1, 97.6);
-  for (const x of [-W / 2 + 4, W / 2 - 4]) add(new THREE.BoxGeometry(.03, .012, .03), FM.metal, x, .6, HT / 2);
-  // base: loose cover to the floor, rounded top edge, a faint seam under the top, kick pleats at the foot corners
-  const BT = 35, bz0 = HT + .3, bz1 = L;
-  add(cushionGeo(W, BT - .6, bz1 - bz0, 3.5, .5, 0), F, 0, .6 + (BT - .6) / 2, (bz0 + bz1) / 2);
-  piping([V(-W / 2 - .1, BT - 4.5, bz0 + 1), V(-W / 2 - .1, BT - 4.5, bz1 + .1), V(W / 2 + .1, BT - 4.5, bz1 + .1), V(W / 2 + .1, BT - 4.5, bz0 + 1)], PF, false, g);
-  for (const [x, z, alongX] of [[-W / 2 + 6, bz1 + .15, true], [W / 2 - 6, bz1 + .15, true], [-W / 2 - .15, bz1 - 6, false], [W / 2 + .15, bz1 - 6, false]])
-    add(new THREE.BoxGeometry(alongX ? .004 : .003, .13, alongX ? .003 : .004), FM.metal, x, 7, z);   // pleat slit, 13 cm up from the floor
+
+  // 1. Headboard: softly tapered slip-covered panel (10.5 cm thick at bottom → 6.2 cm at top, h 97) with gentle
+  //    upholstery fullness and subtle cloth ripples, framed by a 2.2 cm pinched Oxford/French-seam flange
+  {
+    const hw = (W - 3.6) * S, hh = 94.8 * S, hd = HT * S;
+    const hg = new RoundedBoxGeometry(hw, hh, hd, 10, 2.2 * S), P = hg.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const u = THREE.MathUtils.clamp(P.getX(i) / (hw / 2), -1, 1);     // -1..1 across width
+      const v = THREE.MathUtils.clamp(P.getY(i) / (hh / 2), -1, 1);     // -1 bottom → +1 top
+      const vn = (v + 1) * .5;                                          // 0 bottom → 1 top
+      const taper = 1.06 - vn * .40;                                    // thicker at base (10.6 cm) → slimmer at top (6.6 cm)
+      const swell = (1 - u * u) * (1 - v * v);
+      let z = P.getZ(i) * taper;
+      if (P.getZ(i) > 0) z += (.012 * swell + .0022 * Math.sin(u * 5.2 + v * 2.1) * swell);   // soft pillowed front + subtle fabric wave
+      P.setZ(i, z);
+      // Slight organic top-corner relaxation (corners perk slightly outward like a real slipcover)
+      P.setY(i, P.getY(i) + .0045 * Math.pow(Math.abs(u), 3) * Math.max(0, v));
+    }
+    hg.computeVertexNormals();
+    add(hg, F, 0, 1.4 + 47.4, HT / 2);
+  }
+  // Pinched French-seam flange (2.2 cm proud around top & both vertical sides, 0.8 cm thick, slightly organic corners)
+  {
+    const fz = HT * .46, ft = .85, fw = 2.2;
+    const fl = (w, h, x, y, rz = 0) => {
+      const fg = new RoundedBoxGeometry(w * S, h * S, ft * S, 4, .32 * S);
+      const m = add(fg, PF, x, y, fz); m.rotation.z = rz; return m;
+    };
+    fl(W + .4, fw, 0, 96.4);                                            // top flange fin
+    fl(fw, 96.2, -W / 2 + .9, 49.1);                                    // left vertical flange
+    fl(fw, 96.2,  W / 2 - .9, 49.1);                                    // right vertical flange
+    // Crisp dark stitched crease where the pinched flange meets the headboard body
+    const seamMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(c[2]).multiplyScalar(.48), roughness:.98 });
+    piping([V(-W / 2 + 2.0, 2, fz + .5), V(-W / 2 + 2.0, 95.3, fz + .5), V(W / 2 - 2.0, 95.3, fz + .5), V(W / 2 - 2.0, 2, fz + .5)], seamMat, false, g);
+    // Signature tiny white woven "sklum" fabric tag on the lower-left vertical flange seam
+    add(new THREE.BoxGeometry(.012, .022, .003), FM.linen, -W / 2 - .2, 18, fz + .2);
+  }
+  // Discreet black corner feet under the headboard
+  for (const x of [-W / 2 + 3.5, W / 2 - 3.5]) add(new THREE.BoxGeometry(.045, .016, .045), FM.powderBlack, x, .8, HT / 2);
+
+  // 2. Storage base (giroletto): loose tailored slipcover falling to the floor with subtle downward skirt flare,
+  //    padded perimeter rim (h 35 cm), recessed black inner frame, and real 3D corner kick-pleats at the foot
+  const BT = 35, bz0 = HT + .6, bz1 = L;
+  {
+    const bw = W * S, bh = (BT - .4) * S, bd = (bz1 - bz0) * S;
+    const bg = new RoundedBoxGeometry(bw, bh, bd, 10, 2.4 * S), P = bg.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const u = THREE.MathUtils.clamp(P.getX(i) / (bw / 2), -1, 1);
+      const v = THREE.MathUtils.clamp(P.getY(i) / (bh / 2), -1, 1);     // -1 floor → +1 top rim
+      const w = THREE.MathUtils.clamp(P.getZ(i) / (bd / 2), -1, 1);
+      const low = Math.pow(Math.max(0, -v), 1.6);                       // strongest near the floor hem
+      // Subtle loose slipcover flare at the bottom + gentle organic vertical drape ripple
+      const ripple = .0025 * low * Math.sin(w * 9.5 + u * 6.0);
+      P.setX(i, P.getX(i) + Math.sign(u) * (.007 * low + ripple));
+      P.setZ(i, P.getZ(i) + (w > 0 ? .007 * low + ripple : 0));
+    }
+    bg.computeVertexNormals();
+    add(bg, F, 0, .4 + (BT - .4) / 2, (bz0 + bz1) / 2);
+  }
+  // Recessed dark inner frame visible around the mattress perimeter
+  add(new THREE.BoxGeometry((mat + 1.5) * S, .02, 200.5 * S), FM.powderBlack, 0, BT - .8, HT + 1.2 + 100);
+  // Tailored top-edge seam cord around the base
+  piping([V(-W / 2 - .15, BT - 2.6, bz0 + 1), V(-W / 2 - .15, BT - 2.6, bz1 + .15), V(W / 2 + .15, BT - 2.6, bz1 + .15), V(W / 2 + .15, BT - 2.6, bz0 + 1)], PF, false, g);
+  // Real 3D corner kick-pleats (inverted vertical fabric folds at both foot corners, h ~14 cm)
+  for (const sx of [-1, 1]) {
+    const cx = sx * (W / 2 + .2), cz = bz1 + .2;
+    add(new THREE.BoxGeometry(.006, .145, .006), FM.powderBlack, cx, 7.6, cz);                             // deep pleat shadow slit
+    const f1 = add(new RoundedBoxGeometry(.024, .145, .009, 2, .003), PF, cx - sx * 1.4, 7.6, cz + .35);   // front pleat flap
+    f1.rotation.y = sx * .14;
+    const f2 = add(new RoundedBoxGeometry(.009, .145, .024, 2, .003), PF, cx + sx * .35, 7.6, cz - 1.4);   // side pleat flap
+    f2.rotation.y = -sx * .14;
+  }
   // mattress with a fitted sheet, sitting just inside the base rim
   add(cushionGeo(mat - 1, 22, 199, 6, 1, 0), FM.fitted, 0, BT + 10, HT + 1 + 99.5);
   // white duvet from below the pillows, over the sides and foot (r = 9.5: rolls off the mattress edge, falls just past the base)
@@ -2822,6 +3189,28 @@ function bedLorea(mat) {
   }
   g.position.set(wx(hb), 0, wz(cy)); g.rotation.y = -Math.PI / 2; G.furniture.add(g);
 }
+function nightstandsGabrielle() {
+  // Sklum Gabrielle square marble nightstands (191872 / id_c=491278, pack of 2): 35 × 35 × h 50 cm, Beige Dyna
+  // water-polished marble. Sculptural open-through monolithic slab construction: two 2.4 cm side slab legs (h 50),
+  // mitered top slab (47.6→50), lower shelf at 28 cm leg clearance (28→30.4), discreet dark rubber floor pads.
+  // Centered beneath the two Westwing Atlanta bedside wall lights beside the master bed (y = 191.5 and y = 411.5).
+  const W = 35, D = 35, H = 50, T = 2.4, SH = 28, x1 = 352, x0 = x1 - D;
+  const bedW = 176, cy = 301.5;
+  const ys = [(169.5 + cy - bedW / 2) / 2, (433.5 + cy + bedW / 2) / 2];
+  ys.forEach((ny, idx) => {
+    const mat = idx === 0 ? FM.dynaMarbleA : FM.dynaMarbleB;
+    const y0 = ny - W / 2, y1 = ny + W / 2;
+    const slab = (xa, xb, ya, yb, za, zb) => soft(xa, xb, ya, yb, za, zb, mat, .28);
+    // Two vertical side slab legs (0.4→47.8) + mitered top slab (47.6→50) + lower shelf (28→30.4)
+    slab(x0, x1, y0, y0 + T, .4, H - T + .2);
+    slab(x0, x1, y1 - T, y1, .4, H - T + .2);
+    slab(x0, x1, y0, y1, H - T, H);
+    slab(x0 + .1, x1 - .1, y0 + T - .1, y1 - T + .1, SH, SH + T);
+    // Subtle dark rubber floor protector pads under the four base corners
+    for (const px of [x0 + 3, x1 - 3]) for (const py of [y0 + T / 2, y1 - T / 2])
+      soft(px - 1.2, px + 1.2, py - .9, py + .9, 0, .4, FM.powderBlack, .15);
+  });
+}
 const CATALOG = {
   sofa:   { label:'Divano', options:[
     { id:'kivik',   name:'IKEA KIVIK · 3 posti · 228 × 95 × h 83',      build:sofaKivik,   colors:KIVIK_COLORS },
@@ -2832,6 +3221,7 @@ const CATALOG = {
   dining: { label:'Tavolo', options:[
     { id:'tarsele150', name:'IKEA TARSELE · chiuso 150 × 80 · 4 sedie', build:() => diningTarsele(false) },
     { id:'tarsele200', name:'IKEA TARSELE · aperto 200 × 80 · 6 sedie', build:() => diningTarsele(true) },
+    { id:'morbylanga', name:'IKEA MÖRBYLÅNGA · rovere marrone · 140 × 85 · 4 sedie', build:diningMorbylanga },
     { id:'none',       name:'Nessuno',                                  build:() => [] },
   ]},
   // Chairs are placed on the seat slots the chosen table returns: [x, table edge y, side]
@@ -2841,10 +3231,15 @@ const CATALOG = {
   bed:    { label:'Letto camera 1', options:[
     { id:'lorea160', name:'Sklum Lorea · materasso 160 × 200 · 176 × 216 × h 97', build:() => bedLorea(160), colors:BED_COLORS },
   ]},
+  nightstands: { label:'Comodini', options:[
+    { id:'gabrielle', name:'Sklum Gabrielle · marmo beige Dyna · 35 × 35 × h 50 (×2)', build:nightstandsGabrielle },
+    { id:'none',      name:'Nessuno',                                                   build:() => {} },
+  ]},
   chairs: { label:'Sedie', options:[
-    { id:'nervoxi', name:'Sklum Nervoxi · 57 × 60 × h 79', build:s => placeChairs(s, 24, nervoxiChair), colors:NERVOXI_COLORS },
-    { id:'olea',    name:'Sklum Olea · rovere · 59 × 53 × h 72', build:s => placeChairs(s, 22, oleaChair), colors:OLEA_COLORS },
-    { id:'none',        name:'Nessuna',               build:() => {} },
+    { id:'jolie',           name:'Sklum Jolie · ciniglia beige crema · legno naturale · 50 × 54 × h 74', build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, false, '#e7e2d9')) },
+    { id:'jolieScuro',      name:'Sklum Jolie · ciniglia marrone grano · legno scuro · 50 × 54 × h 74',  build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, true,  '#b9a894')) },
+    { id:'jolieCremaScuro', name:'Sklum Jolie · ciniglia beige crema · legno scuro · 50 × 54 × h 74',    build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, true,  '#e7e2d9')) },
+    { id:'none',            name:'Nessuna',                                                              build:() => {} },
   ]},
   pendant: { label:'Lampadario', options:[
     { id:'amora',   name:'Westwing Amora · 3 vetri champagne + ottone · 35 × 35',        build:() => amoraPendant(887, 405, LIV_CEIL) },
@@ -2853,13 +3248,13 @@ const CATALOG = {
 function placeChairs(seats, off, draw) {
   for (const [x, edge, side] of seats || []) draw(x, edge + side * off, side < 0 ? Math.PI : 0, side);
 }
-const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraFumo', coffee:'dolvenPouf', rugColor:'orig', dining:'tarsele150', chairs:'nervoxi', chairColor:'nTessutoBeige', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'sabbia' };
+const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraFumo', coffee:'dolvenPouf', rugColor:'orig', dining:'tarsele150', chairs:'jolie', chairColor:'jolieCrema', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'sabbia', nightstands:'gabrielle' };
 const CHOICE = { ...DEFAULT_CHOICE };
 // restore the last selection on this device; any missing or no-longer-valid value falls back to the default
 try {
   const saved = JSON.parse(localStorage.getItem('casa-arredi') || '{}');
   for (const k of Object.keys(DEFAULT_CHOICE)) {
-    const ok = k === 'sofaColor' ? SOFA_COLORS.some(c => c[0] === saved[k]) : k === 'rugColor' ? RUG_COLORS.some(c => c[0] === saved[k]) : k === 'gres' ? GRES.some(g => g.id === saved[k]) : k === 'sink' ? SINK_FINISHES.some(c => c[0] === saved[k]) : k === 'tap' ? TAP_FINISHES.some(c => c[0] === saved[k]) : k === 'bedColor' ? BED_COLORS.some(c => c[0] === saved[k]) : k === 'chairColor' ? [...OLEA_COLORS, ...NERVOXI_COLORS].some(c => c[0] === saved[k]) : k === 'bedWall' ? BEDWALL_COLORS.some(c => c[0] === saved[k]) : CATALOG[k]?.options.some(o => o.id === saved[k]);
+    const ok = k === 'sofaColor' ? SOFA_COLORS.some(c => c[0] === saved[k]) : k === 'rugColor' ? RUG_COLORS.some(c => c[0] === saved[k]) : k === 'gres' ? GRES.some(g => g.id === saved[k]) : k === 'sink' ? SINK_FINISHES.some(c => c[0] === saved[k]) : k === 'tap' ? TAP_FINISHES.some(c => c[0] === saved[k]) : k === 'bedColor' ? BED_COLORS.some(c => c[0] === saved[k]) : k === 'chairColor' ? [...JOLIE_COLORS, ...JOLIE_DARK_COLORS].some(c => c[0] === saved[k]) : k === 'bedWall' ? BEDWALL_COLORS.some(c => c[0] === saved[k]) : CATALOG[k]?.options.some(o => o.id === saved[k]);
     if (ok) CHOICE[k] = saved[k];
   }
 } catch {}
@@ -2966,8 +3361,9 @@ function buildFurniture() {
   }
 }
 function buildFurnitureItems() {
-  // Bedroom 1 bed: from the catalogue (Arredi → Letto)
+  // Bedroom 1 bed & nightstands: from the catalogue (Camera 1)
   pickItem('bed').build();
+  pickItem('nightstands').build();
   { // a Westwing Atlanta wall light each side of the bed, on the headboard wall, midway between the bed and the door next to it
     const W = 176, cy = 301.5;
     [(169.5 + cy - W / 2) / 2, (433.5 + cy + W / 2) / 2].forEach((y, i) => {
@@ -3314,8 +3710,8 @@ function renderChairSwatches() {                                 // …and the c
   if (!chairSwHost) return; chairSwHost.innerHTML = '';
   const pal = pickItem('chairs').colors; if (pal) swatches(pal, 'chairColor', 'Tessuto sedie', () => buildFurniture(), chairSwHost);
 }
-const SLOT_ROOM = { sofa:'sogg', coffee:'sogg', lamps:'sogg', dining:'pranzo', chairs:'pranzo', pendant:'pranzo', bed:'cam1' };
-const SLOT_LABEL = { sofa:'Divano', coffee:'Tavolino', lamps:'Applique', dining:'Tavolo', chairs:'Sedie', pendant:'Lampadario', bed:'Letto' };
+const SLOT_ROOM = { sofa:'sogg', coffee:'sogg', lamps:'sogg', dining:'pranzo', chairs:'pranzo', pendant:'pranzo', bed:'cam1', nightstands:'cam1' };
+const SLOT_LABEL = { sofa:'Divano', coffee:'Tavolino', lamps:'Applique', dining:'Tavolo', chairs:'Sedie', pendant:'Lampadario', bed:'Letto', nightstands:'Comodini' };
 const roomBox = slot => $('room-' + (SLOT_ROOM[slot] || 'sogg'));
 const shortName = n => { const p = n.split(' · '); return (p[0] + (n.startsWith('IKEA TARSELE') ? ' ' + p[1].split(' ')[0] : '')).replace(/^(IKEA|Sklum|Kave Home|Beliani|Westwing|Design For The People|Maisons du Monde) /, ''); };
 function syncRoomSummaries() {                   // the current pick, at a glance, on each closed room
