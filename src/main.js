@@ -247,7 +247,9 @@ const view = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 640;
 let SUN_T = .3, INSIDE = false, NIGHT = false;   // INSIDE: eye-level view (Cammina) → daylight only through the windows
-try { const q = JSON.parse(localStorage.getItem('irnerio-quality') || 'null'); if (q && q.sun != null) SUN_T = +q.sun || .3; } catch {}
+// one-time: storage keys moved to the "casa-" prefix; carry over what this device saved under an older prefix
+try { for (const s of ['arredi', 'rooms', 'quality', 'luci', 'kivik-fumo']) { if (localStorage.getItem('casa-' + s) != null) continue; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.endsWith('-' + s)) { localStorage.setItem('casa-' + s, localStorage.getItem(k)); break; } } } } catch {}
+try { const q = JSON.parse(localStorage.getItem('casa-quality') || 'null'); if (q && q.sun != null) SUN_T = +q.sun || .3; } catch {}
 renderer.setPixelRatio(Math.min(devicePixelRatio, IS_MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3252,7 +3254,7 @@ const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraFumo', coffee:'dolvenP
 const CHOICE = { ...DEFAULT_CHOICE };
 // restore the last selection on this device; any missing or no-longer-valid value falls back to the default
 try {
-  const saved = JSON.parse(localStorage.getItem('irnerio-arredi') || '{}');
+  const saved = JSON.parse(localStorage.getItem('casa-arredi') || '{}');
   for (const k of Object.keys(DEFAULT_CHOICE)) {
     const ok = k === 'sofaColor' ? SOFA_COLORS.some(c => c[0] === saved[k]) : k === 'rugColor' ? RUG_COLORS.some(c => c[0] === saved[k]) : k === 'gres' ? GRES.some(g => g.id === saved[k]) : k === 'sink' ? SINK_FINISHES.some(c => c[0] === saved[k]) : k === 'tap' ? TAP_FINISHES.some(c => c[0] === saved[k]) : k === 'bedColor' ? BED_COLORS.some(c => c[0] === saved[k]) : k === 'chairColor' ? [...JOLIE_COLORS, ...JOLIE_DARK_COLORS].some(c => c[0] === saved[k]) : k === 'bedWall' ? BEDWALL_COLORS.some(c => c[0] === saved[k]) : CATALOG[k]?.options.some(o => o.id === saved[k]);
     if (ok) CHOICE[k] = saved[k];
@@ -3260,7 +3262,7 @@ try {
 } catch {}
 const pickItem = slot => CATALOG[slot].options.find(o => o.id === CHOICE[slot]) || CATALOG[slot].options[0];
 // one-time: the KIVIK's default fabric became Tallmyra grigio fumo; move a beige that was only the old default over to it
-try { if (!localStorage.getItem('irnerio-kivik-fumo')) { if (CHOICE.sofaColor === 'tallmyraBeige') CHOICE.sofaColor = 'tallmyraFumo'; localStorage.setItem('irnerio-kivik-fumo', '1'); localStorage.setItem('irnerio-arredi', JSON.stringify(CHOICE)); } } catch {}
+try { if (!localStorage.getItem('casa-kivik-fumo')) { if (CHOICE.sofaColor === 'tallmyraBeige') CHOICE.sofaColor = 'tallmyraFumo'; localStorage.setItem('casa-kivik-fumo', '1'); localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } } catch {}
 { const pal = pickItem('bed').colors; if (pal && !pal.some(c => c[0] === CHOICE.bedColor)) CHOICE.bedColor = pal[0][0]; }   // fabric must belong to the chosen bed
 applyGres(); applyKitchenFinish(); applyBedWall();
 // Sheer Belgian linen curtains, drawn open beside each window with soft gravity pleats and subtle sunlit backlighting
@@ -3722,10 +3724,10 @@ function syncRoomSummaries() {                   // the current pick, at a glanc
   for (const r of ['sogg', 'pranzo', 'cucina', 'cam1']) { const el = $('rsum-' + r); if (el) el.textContent = (by[r] || ['—']).join(' · '); }
 }
 document.querySelectorAll('details.room').forEach(d => {          // remember which rooms are open (this browser only)
-  try { if (JSON.parse(localStorage.getItem('irnerio-rooms') || '["sogg"]').includes(d.dataset.room)) d.open = true; } catch { if (d.dataset.room === 'sogg') d.open = true; }
+  try { if (JSON.parse(localStorage.getItem('casa-rooms') || '["sogg"]').includes(d.dataset.room)) d.open = true; } catch { if (d.dataset.room === 'sogg') d.open = true; }
   d.querySelector('summary').addEventListener('click', () => setTimeout(() => {
     if (typeof roomNow !== 'undefined' && roomNow !== '*') return;               // only the full list remembers what you opened
-    try { localStorage.setItem('irnerio-rooms', JSON.stringify([...document.querySelectorAll('details.room[open]')].map(x => x.dataset.room))); } catch {}
+    try { localStorage.setItem('casa-rooms', JSON.stringify([...document.querySelectorAll('details.room[open]')].map(x => x.dataset.room))); } catch {}
   }, 0));
 });
 for (const [slot, def] of Object.entries(CATALOG)) {
@@ -3737,7 +3739,7 @@ for (const [slot, def] of Object.entries(CATALOG)) {
     if (slot === 'sofa') { const pal = pickItem('sofa').colors; if (pal && !pal.some(c => c[0] === CHOICE.sofaColor)) CHOICE.sofaColor = pal[0][0]; renderSofaSwatches(); }
     if (slot === 'chairs') { const pal = pickItem('chairs').colors; if (pal && !pal.some(c => c[0] === CHOICE.chairColor)) CHOICE.chairColor = pal[0][0]; renderChairSwatches(); }
     if (slot === 'bed') { const pal = pickItem('bed').colors; if (pal && !pal.some(c => c[0] === CHOICE.bedColor)) CHOICE.bedColor = pal[0][0]; renderBedSwatches(); }
-    try { localStorage.setItem('irnerio-arredi', JSON.stringify(CHOICE)); } catch {} buildFurniture(); syncRoomSummaries();
+    try { localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } catch {} buildFurniture(); syncRoomSummaries();
   };
   lab.appendChild(sel); roomBox(slot).appendChild(lab);
   if (slot === 'sofa') { sofaSwHost = document.createElement('div'); roomBox(slot).appendChild(sofaSwHost); renderSofaSwatches(); }
@@ -3764,7 +3766,7 @@ function viewedRoom() {
   const hit = roomRay.intersectObjects(floorMeshes, false)[0];
   return hit ? hit.object.userData.room : null;
 }
-function savedRooms() { try { return JSON.parse(localStorage.getItem('irnerio-rooms') || '["sogg"]'); } catch { return ['sogg']; } }
+function savedRooms() { try { return JSON.parse(localStorage.getItem('casa-rooms') || '["sogg"]'); } catch { return ['sogg']; } }
 function updateRoomFilter(force) {
   const r = roomAll ? null : viewedRoom(), key = r ? r.id : '*';
   if (key === roomNow && !force) return; roomNow = key;
@@ -3792,7 +3794,7 @@ function swatches(list, key, label, onPick, parent) {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.title = name; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', name);
     if (ring) b.style.boxShadow = ring;
     if (hex) b.style.background = hex; else { b.classList.add('orig'); if (list.orig) b.style.background = list.orig; }
-    b.onclick = () => { CHOICE[key] = id; try { localStorage.setItem('irnerio-arredi', JSON.stringify(CHOICE)); } catch {} sync(); onPick(); };
+    b.onclick = () => { CHOICE[key] = id; try { localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } catch {} sync(); onPick(); };
     grid.appendChild(b);
   }
   wrap.append(cap, grid); parent.appendChild(wrap); sync();
@@ -3810,7 +3812,7 @@ function groupedSwatches(groups, key, label, onPick, parent) {
     for (const [id, name, hex] of list) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.title = name; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', name);
       b.style.background = hex;
-      b.onclick = () => { CHOICE[key] = id; try { localStorage.setItem('irnerio-arredi', JSON.stringify(CHOICE)); } catch {} sync(); onPick(); };
+      b.onclick = () => { CHOICE[key] = id; try { localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } catch {} sync(); onPick(); };
       grid.appendChild(b); btns.push(b);
     }
     wrap.append(t, grid);
@@ -3932,40 +3934,40 @@ if (sky.material.uniforms.cloudCoverage) {             // Three.js r187 volumetr
   sky.material.uniforms.cloudElevation.value = .55;
   sky.material.uniforms.cloudScale.value = 1.5;
 }
-// Lightweight 360° exterior panorama: Piazza Irnerio 15, Milano (4th floor) — 1 single draw call (~0.01 ms),
+// Lightweight 360° exterior panorama of a generic city square seen from the 4th floor — 1 single draw call (~0.01 ms),
 // zero impact on interior 60 FPS (excluded from GI/AO/shadows).
-// Cylinder UV compass: u = 0.25 → East (+X, Piazza Irnerio, balcony/living/bed2), u = 0.75 → West (-X, bed1/courtyard side).
+// Cylinder UV compass: u = 0.25 → East (+X, square side, balcony/living/bed2), u = 0.75 → West (-X, bed1/courtyard side).
 const cityBackdrop = (() => {
   const W = 2048, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); let s = 73; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const cN = document.createElement('canvas'); cN.width = W; cN.height = H; const gN = cN.getContext('2d');
   const b = document.createElement('canvas'); b.width = W; b.height = H; const gb = b.getContext('2d');
-  // 4th-floor horizon sits slightly below eye level: open Milanese sky above, Piazza Irnerio below
+  // 4th-floor horizon sits slightly below eye level: open sky above, the square below
   const horiz = H * .56;
   const ground = gb.createLinearGradient(0, horiz - 30, 0, H);
   ground.addColorStop(0, 'rgba(216,218,220,0)'); ground.addColorStop(.2, 'rgba(196,195,190,.88)'); ground.addColorStop(1, 'rgba(130,130,128,1)');
   gb.fillStyle = ground; gb.fillRect(0, horiz - 30, W, H - horiz + 30);
-  // distant flat Milanese urban silhouette (Pianura Padana horizon)
+  // distant flat urban silhouette on the horizon
   gb.fillStyle = 'rgba(182,186,190,.48)';
   for (let x = 0; x < W; x += 64) gb.fillRect(x, horiz - 22 - Math.round(rnd() * 14), 56, 32);
-  // Milanese 1960s–70s residential palazzi (clinker brick, warm travertine/ceppo, tortora & cream plaster) — wider piazza spacing on East (u ≈ 0.25)
+  // 1960s–70s residential palazzi (clinker brick, warm travertine/ceppo, tortora & cream plaster) — wider piazza spacing on East (u ≈ 0.25)
   const pal = ['#dcd6ca', '#cfc7b9', '#b88369', '#e2ddd3', '#c4bbb0', '#a97b65'];
   const awningCols = ['#4b6654', '#b8834a', '#cfc9be', '#5c6b63'];
   for (let x = 0; x < W;) {
     const u = x / W, isEastPiazza = Math.abs(u - .25) < .16;
     const bw = (isEastPiazza ? 76 : 64) + Math.round(rnd() * 92);
-    // 4th-floor viewpoint: opposite 6–7 storey Milanese palazzi across Piazza Irnerio (East) & closer residential blocks (West)
+    // 4th-floor viewpoint: opposite 6–7 storey palazzi across the square (East) & closer residential blocks (West)
     const top = Math.round(H * (isEastPiazza ? (.42 + rnd() * .11) : (.36 + rnd() * .12)));
     const col = pal[Math.floor(rnd() * pal.length)], clinker = col === '#b88369' || col === '#a97b65';
     gb.fillStyle = col; gb.fillRect(x, top, bw - 3, H - top);
-    // Milanese stone coping + recessed attico terrace
+    // stone coping + recessed attico terrace
     gb.fillStyle = '#e5e0d8'; gb.fillRect(x - 1, top - 4, bw - 1, 5);
     gb.fillStyle = 'rgba(55,52,48,.22)'; gb.fillRect(x, top + 1, bw - 3, 5);
     if (rnd() < .5) {
       gb.fillStyle = '#e3ded6'; gb.fillRect(x + bw * .15, top - 22, bw * .7, 19);
       gb.fillStyle = '#9b8d80'; gb.fillRect(x + bw * .13, top - 25, bw * .74, 3);
     }
-    // horizontal concrete/stone balcony slabs + dark Milanese iron railings + tapparelle windows + awnings
+    // horizontal concrete/stone balcony slabs + dark iron railings + tapparelle windows + awnings
     const floors = 6, fh = 32;
     for (let fl = 0; fl < floors; fl++) {
       const fy = top + 12 + fl * fh; if (fy > H - 20) break;
@@ -3989,9 +3991,9 @@ const cityBackdrop = (() => {
         }
       }
     }
-    x += bw + (isEastPiazza && rnd() < .35 ? 18 : 2);          // wider street gaps across Piazza Irnerio
+    x += bw + (isEastPiazza && rnd() < .35 ? 18 : 2);          // wider street gaps across the square
   }
-  // Lush Milanese plane/linden trees (platani/tigli) in Piazza Irnerio gardens (East, u ≈ 0.14..0.38) + courtyard greenery (West)
+  // Lush plane/linden trees in the square's gardens (East, u ≈ 0.14..0.38) + courtyard greenery (West)
   const tree = (px, py, rw, rh) => {
     gb.fillStyle = '#5a5046'; gb.fillRect(px - 2.5, py + rh * .2, 5, H - py);
     for (const [ox, oy, sr] of [[-.32, .12, .52], [.32, .10, .50], [0, -.18, .58], [-.15, -.04, .54], [.18, -.02, .52]]) {
@@ -4002,14 +4004,14 @@ const cityBackdrop = (() => {
     }
   };
   for (const [u, yk, rw, rh] of [
-    [.17, .63, 40, 32], [.215, .59, 46, 36], [.25, .62, 44, 34], [.29, .58, 48, 38], [.335, .61, 42, 34],  // Piazza Irnerio trees (East)
+    [.17, .63, 40, 32], [.215, .59, 46, 36], [.25, .62, 44, 34], [.29, .58, 48, 38], [.335, .61, 42, 34],  // square trees (East)
     [.69, .68, 36, 28], [.76, .66, 42, 32], [.82, .69, 34, 26],                                              // West courtyard trees
   ]) tree(u * W, H * yk, rw, rh);
-  // warm ambient street-lamp glow down in Piazza Irnerio at night
+  // warm ambient street-lamp glow down in the square at night
   const stGlow = gN.createLinearGradient(0, H * .72, 0, H);
   stGlow.addColorStop(0, 'rgba(255,190,110,0)'); stGlow.addColorStop(1, 'rgba(255,180,95,.28)');
   gN.fillStyle = stGlow; gN.fillRect(0, H * .72, W, H * .28);
-  // soft Milanese aerial haze + subtle optical depth-of-field blur
+  // soft aerial haze + subtle optical depth-of-field blur
   const haze = gb.createLinearGradient(0, H * .34, 0, H);
   haze.addColorStop(0, 'rgba(232,238,244,0)'); haze.addColorStop(.38, 'rgba(232,235,240,.32)'); haze.addColorStop(1, 'rgba(218,220,222,.20)');
   gb.fillStyle = haze; gb.fillRect(0, H * .34, W, H * .66);
@@ -4475,7 +4477,7 @@ function applyQuality(rebuild = true) {
   applyLight();
   $('sun-row').hidden = NIGHT; $('sun').value = Math.round(SUN_T * 100); $('sun-lbl').textContent = sunLabel(SUN_T);
   renderer.shadowMap.needsUpdate = true;
-  try { localStorage.setItem('irnerio-quality', JSON.stringify({ sun:SUN_T })); } catch {}
+  try { localStorage.setItem('casa-quality', JSON.stringify({ sun:SUN_T })); } catch {}
   if (rebuild) rebuildCuttable();
 }
 /* ---- daylight interior (Cammina): light only through the windows ----
@@ -4910,9 +4912,9 @@ function lampUI(save) {
   const i = Math.max(0, LAMP_K.findIndex(k => k[0] === LAMP_T));
   $('lt').value = i; $('lt-lbl').textContent = LAMP_K[i][0] + ' K · ' + LAMP_K[i][1];
   $('ld').value = Math.round(LAMP_DIM * 100); $('ld-lbl').textContent = Math.round(LAMP_DIM * 100) + '%';
-  if (save) { try { localStorage.setItem('irnerio-luci', JSON.stringify({ k:LAMP_T, dim:LAMP_DIM })); } catch {} NL.apply(); }
+  if (save) { try { localStorage.setItem('casa-luci', JSON.stringify({ k:LAMP_T, dim:LAMP_DIM })); } catch {} NL.apply(); }
 }
-try { const s = JSON.parse(localStorage.getItem('irnerio-luci') || '{}'); if (LAMP_K.some(k => k[0] === s.k)) LAMP_T = s.k; if (s.dim >= 0 && s.dim <= 1) LAMP_DIM = s.dim; } catch {}
+try { const s = JSON.parse(localStorage.getItem('casa-luci') || '{}'); if (LAMP_K.some(k => k[0] === s.k)) LAMP_T = s.k; if (s.dim >= 0 && s.dim <= 1) LAMP_DIM = s.dim; } catch {}
 lampUI(false);
 $('lt').oninput = e => { LAMP_T = LAMP_K[+e.target.value][0]; lampUI(true); };
 $('ld').oninput = e => { LAMP_DIM = e.target.value / 100; lampUI(true); };

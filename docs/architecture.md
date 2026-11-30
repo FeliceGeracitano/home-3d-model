@@ -60,7 +60,7 @@ Menu choices are stored in the browser's `localStorage`:
 
 | Key | What it stores |
 | --- | --- |
-| `irnerio-arredi` | Furniture and finish choices |
-| `irnerio-rooms` | Which room sections are open in the menu |
-| `irnerio-quality` | Sun position |
-| `irnerio-luci` | Lamp colour temperature and dimmer |
+| `casa-arredi` | Furniture and finish choices |
+| `casa-rooms` | Which room sections are open in the menu |
+| `casa-quality` | Sun position |
+| `casa-luci` | Lamp colour temperature and dimmer |
