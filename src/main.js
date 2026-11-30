@@ -247,6 +247,8 @@ const view = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 640;
 let SUN_T = .3, INSIDE = false, NIGHT = false;   // INSIDE: eye-level view (Cammina) → daylight only through the windows
+// one-time: storage keys moved to the "casa-" prefix; carry over what this device saved under an older prefix
+try { for (const s of ['arredi', 'rooms', 'quality', 'luci', 'kivik-fumo']) { if (localStorage.getItem('casa-' + s) != null) continue; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.endsWith('-' + s)) { localStorage.setItem('casa-' + s, localStorage.getItem(k)); break; } } } } catch {}
 try { const q = JSON.parse(localStorage.getItem('casa-quality') || 'null'); if (q && q.sun != null) SUN_T = +q.sun || .3; } catch {}
 renderer.setPixelRatio(Math.min(devicePixelRatio, IS_MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
