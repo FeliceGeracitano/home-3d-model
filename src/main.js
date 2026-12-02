@@ -130,15 +130,7 @@ const PLAN = {
 
   // Built-in fittings: [poly, z0, z1, material]
   fixtures: [
-    // Bedroom 1 wardrobe, 60 deep
-    // Bedroom 1 wardrobe: sand-colour sliding doors (4 leaves on two tracks), slim vertical profiles, 60 deep
-    [R(0,354,0,53),0,240,'sandBody'],
-    [R(0,354,53,60),240,244,'profile'],                       // top track
-    // 4 leaves ≈ 90 cm on two tracks (front: 1 & 3, back: 2 & 4), 2 cm overlaps
-    ...[[0,90,57],[88,178,54.5],[176,266,57],[264,354,54.5]].flatMap(([a,b,y]) => [
-      [R(a,b,y,y + 2),1,239,'sand'],
-      [R(a,a + 1.6,y - .6,y + 2.6),1,239,'profile'], [R(b - 1.6,b,y - .6,y + 2.6),1,239,'profile'],
-    ]),
+    // Bedroom 1 wardrobe (IKEA PAX grigio-beige 350 × 60 × 236 + TYSSEDAL + ENERYDA, project 33YM5JB): built in buildMasterWardrobe()
     // Bedroom 2 wardrobe
     // Bathroom 1
     [R(366,506,0,69.9),0,3,'tray'],
@@ -706,6 +698,41 @@ const morbylangaTex = (vertical = false, seed = 1) => {           // IKEA MÖRBY
   if (vertical) { t.center.set(.5, .5); t.rotation = Math.PI / 2; }
   return t;
 };
+const maupiAcaciaTex = (seed = 1) => canvasTex(1024, 1, (g, _rnd, N) => {   // Sklum Maupi solid finger-jointed dark acacia staves
+  let s = (seed * 8231 + 97) % 2147483647;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#5c3e29'; g.fillRect(0, 0, N, N);
+  const rows = 9, rh = N / rows;
+  for (let r = 0; r < rows; r++) {
+    const y0 = r * rh;
+    // Staggered finger-jointed acacia blocks along each row
+    let x = -(rnd() * 180);
+    while (x < N) {
+      const bw = 210 + rnd() * 240;
+      const shift = (rnd() - .48) * 32;
+      const cr = Math.max(48, Math.min(138, 94 + shift | 0));
+      const cg = Math.max(32, Math.min(98,  64 + shift * .72 | 0));
+      const cb = Math.max(20, Math.min(68,  43 + shift * .50 | 0));
+      g.fillStyle = `rgb(${cr},${cg},${cb})`;
+      g.fillRect(x, y0, bw + 1, rh + 1);
+      // Warm silky grain fibers inside each acacia stave
+      g.save(); g.beginPath(); g.rect(x, y0, bw, rh); g.clip();
+      for (let i = 0; i < 24; i++) {
+        const yy = y0 + rnd() * rh, c = rnd() < .55 ? 'rgba(38,22,12,' : 'rgba(146,102,66,';
+        g.strokeStyle = c + (.10 + rnd() * .20) + ')'; g.lineWidth = .6 + rnd() * 1.8;
+        g.beginPath(); g.moveTo(x, yy);
+        for (let px = x; px <= x + bw; px += 28) g.lineTo(px, yy + Math.sin(px / 130 + i + r * 2) * 2.4);
+        g.stroke();
+      }
+      // Subtle butt-joint seam between staves
+      g.fillStyle = 'rgba(28,16,9,.26)'; g.fillRect(x, y0, 1.3, rh);
+      g.restore();
+      x += bw;
+    }
+    if (r > 0) { g.fillStyle = 'rgba(28,16,9,.22)'; g.fillRect(0, y0, N, 1.2); }
+  }
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(30,18,10,${.06 + rnd() * .11})`; g.fillRect(rnd() * N, rnd() * N, 10 + rnd() * 34, .7 + rnd() * 1.0); }
+});
 const dynaMarbleTex = (seed = 1) => canvasTex(1024, 1, (g, _rnd, N) => {   // Beige Dyna natural marble: warm cream-beige + diagonal caramel/taupe & calcite veins
   let s = (seed * 6151 + 41) % 2147483647;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -758,7 +785,7 @@ const greigeFloorTex = () => canvasTex(1024, 1.2, (g, rnd, N) => {
 // Kitchen gres: three Italstone 160 × 320 slabs (Silk finish) to compare. Each from the official slab image,
 // turned landscape and cropped to one 180 × 98 cm piece (the peninsula face), resampled for close-up detail.
 const GRES = [
-  { id:'viola', name:'Italstone · Calacatta Viola', short:'Calacatta Viola', src:VIOLA_JPG, thumb:VIOLA_THUMB_JPG, rough:.3 },
+  { id:'viola', name:'Italstone · Calacatta Viola (Silk)', short:'Calacatta Viola Silk', src:VIOLA_JPG, thumb:VIOLA_THUMB_JPG, rough:.36 },
 ];
 function calacattaTexture() {
   // Procedural Calacatta: warm white ground, a few bold grey-gold veins and fine secondary veining
@@ -933,7 +960,7 @@ const M = {
   mirror:   new THREE.MeshStandardMaterial({ color:0xeef3f5, roughness:.05, metalness:0, emissive:0x2a3236, side:THREE.DoubleSide }),
   greige:   new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, diffuseRoughness:.45, clearcoat:.12, clearcoatRoughness:.55, map:greigeFloorTex(), side:THREE.DoubleSide }),
   travFloor:new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.6, diffuseRoughness:.5, map:travertineTexture(false), side:THREE.DoubleSide }),
-  viola:    new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.2, clearcoat:.72, clearcoatRoughness:.08, ior:1.52, envMapIntensity:1.2 }),     // kitchen gres; map set by applyGres()
+  viola:    new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.36, diffuseRoughness:.45, clearcoat:.16, clearcoatRoughness:.38, sheen:.18, sheenRoughness:.62, sheenColor:0xf8f6f2, ior:1.52, envMapIntensity:.92 }),     // Italstone Silk finish; maps set by applyGres()
   sand:     new THREE.MeshStandardMaterial({ color:0xcdc3b2, roughness:.55 }),
   sandBody: new THREE.MeshStandardMaterial({ color:0xbfb5a4, roughness:.7 }),
   profile:  new THREE.MeshStandardMaterial({ color:0xc9c6bf, roughness:.35, metalness:.4 }),
@@ -1284,30 +1311,53 @@ function panel([axis, at, a0, a1, z0, z1, dir, mk, layer = 1, slab]) {
 
 // Peninsula as one bookmatched slab: the photo, turned landscape, covers the 180 cm face toward the living room
 // in a single piece; the top and the exposed end continue it as a waterfall (mirrored at the edges).
-const violaSlabMat = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.22, clearcoat:.72, clearcoatRoughness:.08, ior:1.52, envMapIntensity:1.2, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2 });
+// Italstone Silk finish: velvety honed satin sheen (soft broad specular, micro-honed flat relief, no mirror glaze).
+const violaSlabMat = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.36, diffuseRoughness:.45, clearcoat:.16, clearcoatRoughness:.38, sheen:.18, sheenRoughness:.62, sheenColor:0xf8f6f2, ior:1.52, envMapIntensity:.92, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2 });
 // Selected gres finish → slab map (whole 180 × 98 cm piece on the peninsula) + tiled map (hob-row block)
 const gresCache = {};
 function gresMaps(g, done) {
   if (gresCache[g.id]) return done(gresCache[g.id]);
   const img = new Image();
   img.onload = () => {
-    let land = img;
-    if (g.portrait) { const c = document.createElement('canvas'); c.width = img.height; c.height = img.width;
-      const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); land = c; }
-    const slab = new THREE.Texture(land); slab.colorSpace = THREE.SRGBColorSpace; slab.anisotropy = 8; slab.needsUpdate = true;
-    const tile = new THREE.Texture(img); tile.wrapS = tile.wrapT = THREE.MirroredRepeatWrapping; tile.colorSpace = THREE.SRGBColorSpace; tile.anisotropy = 8;
+    // Prepare landscape slab canvas & apply subtle tonal grading to match the crisp alabaster ground + deep plum veins of Italstone Calacatta Viola Silk
+    const W = g.portrait ? img.height : img.width, H = g.portrait ? img.width : img.height;
+    const land = document.createElement('canvas'); land.width = W; land.height = H;
+    const lx = land.getContext('2d', { willReadFrequently:true });
+    if (g.portrait) { lx.translate(W, 0); lx.rotate(Math.PI / 2); }
+    lx.drawImage(img, 0, 0);
+    {
+      const id = lx.getImageData(0, 0, W, H), d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        // Gentle S-curve contrast: crisper ivory-white mineral clasts, richer deep violet-plum veins
+        for (let k = 0; k < 3; k++) {
+          let v = d[i + k] / 255;
+          v = THREE.MathUtils.clamp((v - .5) * 1.14 + .51, 0, 1);
+          d[i + k] = Math.round(v * 255);
+        }
+      }
+      lx.putImageData(id, 0, 0);
+    }
+    const slab = new THREE.Texture(land); slab.colorSpace = THREE.SRGBColorSpace; slab.anisotropy = MAX_ANISO; slab.needsUpdate = true;
+    const tile = new THREE.Texture(land); tile.wrapS = tile.wrapT = THREE.MirroredRepeatWrapping; tile.colorSpace = THREE.SRGBColorSpace; tile.anisotropy = MAX_ANISO;
     tile.repeat.set(...(g.portrait ? [1 / .6, 1 / 1.097] : [1 / 1.8, 1 / .98])); tile.needsUpdate = true;
-    // subtle marble vein micro-relief & gloss variation (white calcite slicker, dark veins slightly more honed)
+    // High-res 1024px micro-honed Silk normal & satin roughness maps (calcite clasts silkier, dark veins subtly more honed + fine mineral micro-grain)
     const mkStoneMaps = (src, like) => {
-      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-      const ctx = c.getContext('2d', { willReadFrequently:true }); ctx.drawImage(src, 0, 0, 512, 512);
-      const n = reliefTex(c, like, .55, 512);
-      const id = ctx.getImageData(0, 0, 512, 512), d = id.data;
-      for (let i = 0; i < d.length; i += 4) { const l = (.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]) / 255; const v = Math.round((1.12 - .42 * l) * 255); d[i] = d[i + 1] = d[i + 2] = Math.max(120, Math.min(255, v)); }
+      const N = 1024, c = document.createElement('canvas'); c.width = N; c.height = N;
+      const ctx = c.getContext('2d', { willReadFrequently:true }); ctx.drawImage(src, 0, 0, N, N);
+      const n = reliefTex(c, like, .35, N);
+      const id = ctx.getImageData(0, 0, N, N), d = id.data;
+      let s = 1337;
+      for (let i = 0; i < d.length; i += 4) {
+        s = (s * 16807) % 2147483647;
+        const l = (.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]) / 255;
+        const micro = (s / 2147483647 - .5) * .055;
+        const v = Math.round((1.03 - .30 * l + micro) * 255);
+        d[i] = d[i + 1] = d[i + 2] = Math.max(170, Math.min(255, v));
+      }
       ctx.putImageData(id, 0, 0);
       return { n, r:dataTex(c, like) };
     };
-    const sm = mkStoneMaps(land, slab), tm = mkStoneMaps(img, tile);
+    const sm = mkStoneMaps(land, slab), tm = mkStoneMaps(land, tile);
     done(gresCache[g.id] = { slab, tile, slabN:sm.n, slabR:sm.r, tileN:tm.n, tileR:tm.r });
   };
   img.src = g.src;
@@ -1318,7 +1368,7 @@ function applyGres() {
   gresMaps(g, ({ slab, tile, slabN, slabR, tileN, tileR }) => {
     if (pickGres() !== g) return;                                   // a newer pick already won
     for (const [m, t, n, r] of [[M.viola, tile, tileN, tileR], [violaSlabMat, slab, slabN, slabR]]) {
-      m.map = t; m.normalMap = n; m.normalScale.set(.32, .32); m.roughnessMap = r; m.roughness = g.rough; m.needsUpdate = true;
+      m.map = t; m.normalMap = n; m.normalScale.set(.085, .085); m.roughnessMap = r; m.roughness = g.rough; m.needsUpdate = true;
     }
   });
 }
@@ -1328,7 +1378,7 @@ function slabQuad(pts, uvs) {
   g.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute([...uvs[0], ...uvs[1], ...uvs[2], ...uvs[0], ...uvs[2], ...uvs[3]], 2));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, violaSlabMat); m.receiveShadow = true; G.fittings.add(m);
+  const m = new THREE.Mesh(g, violaSlabMat); m.castShadow = m.receiveShadow = true; G.fittings.add(m);
 }
 function buildPeninsulaSlab() {
   const x0 = 651, x1 = 711, y0 = 448, y1 = 628, H = 90, V = .915;   // V = 90 cm in photo units (photo is 180 × 98 cm)
@@ -1632,6 +1682,263 @@ function buildEntryWardrobe() {
     pivot.rotation.y = open ? pivot.userData.swing : 0; G.fittings.add(pivot);
   }
 }
+// Master bedroom (Camera 1) wardrobe — IKEA PAX project 33YM5JB (349.8 × 60.4 × 236.4, centered on north wall x = 2..352).
+// Four grigio-beige PAX frames (100 + 100 + 100 + 50, depth 58, height 236.4) with 7 hinged TYSSEDAL 50 × 229 grigio-beige
+// 3-panel shaker doors, brass ENERYDA 27 mm knobs, and KOMPLEMENT interior fittings. Click any door to open it.
+const IKGB  = new THREE.MeshPhysicalMaterial({ color:0xaba395, roughness:.62, diffuseRoughness:.45, envMapIntensity:.85 });   // IKEA PAX/TYSSEDAL grigio-beige
+const IKDG  = new THREE.MeshStandardMaterial({ color:0x46484b, roughness:.48, metalness:.45, envMapIntensity:.9 });           // KOMPLEMENT dark grey steel
+const IKFLT = new THREE.MeshPhysicalMaterial({ color:0xcac7c0, roughness:.92, diffuseRoughness:.85, envMapIntensity:.6 });    // KOMPLEMENT light grey felt
+const MASTER_DOORS = [
+  { id:'WM1', x0:2.25,   x1:51.75,  hinge:'L' },   // Frame 1 (100): TYSSEDAL 50 left
+  { id:'WM2', x0:52.25,  x1:101.75, hinge:'R' },   // Frame 1 (100): TYSSEDAL 50 right
+  { id:'WM3', x0:102.25, x1:151.75, hinge:'L' },   // Frame 2 (100): TYSSEDAL 50 left
+  { id:'WM4', x0:152.25, x1:201.75, hinge:'R' },   // Frame 2 (100): TYSSEDAL 50 right
+  { id:'WM5', x0:202.25, x1:251.75, hinge:'L' },   // Frame 3 (100): TYSSEDAL 50 left
+  { id:'WM6', x0:252.25, x1:301.75, hinge:'R' },   // Frame 3 (100): TYSSEDAL 50 right
+  { id:'WM7', x0:302.25, x1:351.75, hinge:'R' },   // Frame 4 (50):  TYSSEDAL 50 right-hinged (knob on left)
+];
+function buildMasterWardrobe() {
+  const style = (typeof CHOICE !== 'undefined' && CHOICE.wardrobe) || 'tyssedal';
+  const BODY = style === 'tyssedal' ? IKGB : IKW;                               // grigio-beige for TYSSEDAL, matte white for BERGSBO & FORSAND
+  const L = lvl(177, 30), YB = 0, YF = 58, YBK = YB + 2.2, T = 1.8, DT = style === 'forsand' ? 1.8 : 2.0, H = 236.4;
+  const wg = new THREE.Group(); wg.userData = { noGI:true, masterWardrobe:true }; G.fittings.add(wg);
+  const pan = (x0, x1, y0, y1, z0, z1, m = BODY, parent = wg) => prism(R(x0, x1, y0, y1), L + z0, L + z1, m, parent, { edges:false });
+  const matCache = new Map();
+  const sMat = (col, rough = .82, extra = {}) => {
+    const k = `${col}|${rough}|${extra.metalness || 0}|${extra.clearcoat || 0}`;
+    if (!matCache.has(k)) matCache.set(k, new THREE.MeshPhysicalMaterial({ color:col, roughness:rough, diffuseRoughness:extra.diffuseRoughness ?? (rough > .6 ? .75 : .25), ...extra }));
+    return matCache.get(k);
+  };
+  const place = (m, x, y, z, rx = 0, ry = 0, rz = 0, parent = wg) => {
+    m.position.set(wx(x), (L + z) * S, wz(y)); m.rotation.set(rx, ry, rz);
+    m.castShadow = false; m.receiveShadow = true; parent.add(m); return m;
+  };
+  const hangerMat = sMat(0xebe8e1, .52), leatherBagMat = sMat(0x7d573f, .52, { clearcoat:.18, clearcoatRoughness:.45 });
+
+  // 1 · Four PAX frames (100 + 100 + 100 + 50), 58 deep, 236.4 tall, grigio-beige
+  const frames = [[2, 102], [102, 202], [202, 302], [302, 352]];
+  for (const [x0, x1] of frames) {
+    pan(x0, x0 + T, YB, YF, 0, H); pan(x1 - T, x1, YB, YF, 0, H);               // sides
+    pan(x0 + T, x1 - T, YB, YF, H - T, H);                                      // top
+    pan(x0 + T, x1 - T, YF - T, YF, 0, 5.4);                                    // plinth front
+    pan(x0 + T, x1 - T, YBK, YF, 5.4, 5.4 + T);                                 // bottom
+    pan(x0 + T, x1 - T, YB + 1.3, YBK, 5.4 + T, H - T);                         // rabbeted back (clears 1.2 cm skirting)
+  }
+
+  // Interior helpers (IKEA 32 mm hole system: z ≈ 7.2 + hole * 3.2)
+  const shelf = (x0, x1, z) => pan(x0 + T, x1 - T, YBK, YF - .4, z, z + T);
+  const rail = (x0, x1, z) => {
+    if (L + z + 2 > CUT) return;
+    const len = x1 - x0 - 2 * T - 1.2, cx = (x0 + x1) / 2, cy = (YBK + YF) / 2;
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.9 * S, .9 * S, len * S, 14), IKDG);
+    place(bar, cx, cy, z, 0, 0, Math.PI / 2);
+    for (const sx of [x0 + T + .6, x1 - T - .6]) {
+      place(new THREE.Mesh(new THREE.BoxGeometry(1.2 * S, 3.6 * S, 4.2 * S), IKDG), sx, cy, z + .6);
+    }
+  };
+  const drawer = (x0, x1, z0, h = 15.6) => {
+    const ix0 = x0 + T + .6, ix1 = x1 - T - .6, y0 = YBK + 1.5, y1 = YF - 1.0;
+    pan(ix0, ix1, y1 - 1.6, y1, z0, z0 + h - 1.8);                              // front face
+    pan(ix0, ix1, y1 - 1.6, y1 - .5, z0 + h - 1.8, z0 + h);                     // top recessed finger-pull bevel
+    pan(ix0, ix1, y0, y1 - 1.6, z0 + .6, z0 + 1.8);                             // drawer bottom
+    pan(ix0, ix0 + 1.2, y0, y1 - 1.6, z0 + 1.2, z0 + h - 1.5);                  // left box side
+    pan(ix1 - 1.2, ix1, y0, y1 - 1.6, z0 + 1.2, z0 + h - 1.5);                  // right box side
+    pan(ix0 + 1.2, ix1 - 1.2, y0, y0 + 1.2, z0 + 1.2, z0 + h - 1.5);            // back
+  };
+  const meshBasket = (x0, x1, z0, h = 15.5) => {
+    const ix0 = x0 + T + 1.2, ix1 = x1 - T - 1.2, y0 = YBK + 2.5, y1 = YF - 1.8;
+    // dark grey pull-out side rails + tubular top/bottom wire rim + dark mesh base/front
+    for (const sx of [x0 + T, x1 - T - 1.0]) pan(sx, sx + 1.0, y0, y1, z0 + h - 2.4, z0 + h - .8, IKDG);
+    pan(ix0, ix1, y1 - .8, y1, z0 + h - 1.2, z0 + h, IKDG);                     // top front rim
+    pan(ix0, ix1, y0, y0 + .8, z0 + h - 1.2, z0 + h, IKDG);                     // top back rim
+    pan(ix0, ix0 + .8, y0, y1, z0 + h - 1.2, z0 + h, IKDG);                     // top left rim
+    pan(ix1 - .8, ix1, y0, y1, z0 + h - 1.2, z0 + h, IKDG);                     // top right rim
+    pan(ix0 + 1.5, ix1 - 1.5, y0 + 1.5, y1 - 1.5, z0, z0 + .8, IKDG);           // bottom wire tray
+    for (let x = ix0 + 8; x < ix1 - 4; x += 10) pan(x - .2, x + .2, y1 - .7, y1 - .2, z0 + .8, z0 + h - 1.2, IKDG);
+    for (let z = z0 + 3.2; z < z0 + h - 2; z += 3.2) pan(ix0 + 1, ix1 - 1, y1 - .6, y1 - .2, z, z + .35, IKDG);
+  };
+  const foldedStack = (cx, cy, z0, w, d, cols) => {
+    let z = z0;
+    for (const col of cols) {
+      const h = 3.2;
+      if (L + z + h > CUT) break;
+      const m = sMat(col, .94, { diffuseRoughness:.88, bumpMap:wovenTex, bumpScale:.45 });
+      place(new THREE.Mesh(new RoundedBoxGeometry(w * S, h * S, d * S, 2, .009), m), cx, cy, z + h / 2, 0, (Math.sin(cx + z) * .04));
+      z += h;
+    }
+  };
+  const toteBag = (cx, cy, z0, w = 24, d = 15, h = 19, col = 0x7d573f) => {
+    if (L + z0 + h > CUT) return;
+    const bm = col === 0x7d573f ? leatherBagMat : sMat(col, .78);
+    place(new THREE.Mesh(new RoundedBoxGeometry(w * S, h * S, d * S, 2, .018), bm), cx, cy, z0 + h / 2);
+  };
+  const hangingShirt = (cx, cy, railZ, len, col) => {
+    if (L + railZ > CUT) return;
+    const g = new THREE.Group();
+    const cm = sMat(col, .92, { diffuseRoughness:.85, sheen:.25, sheenRoughness:.8, bumpMap:wovenTex, bumpScale:.4 });
+    // hanger perpendicular to rail (garment profile spans y: back to front)
+    const addM = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const o = new THREE.Mesh(geo, m); o.position.set(x * S, y * S, z * S); o.rotation.set(rx, ry, rz);
+      o.receiveShadow = true; g.add(o);
+    };
+    addM(new THREE.TorusGeometry(1.3 * S, .18 * S, 6, 12, Math.PI * 1.4), chrome, 0, .5, 0, 0, 0, -.2);
+    for (const sz of [-1, 1]) addM(new THREE.CylinderGeometry(.35 * S, .42 * S, 19 * S, 8), hangerMat, 0, -3.5, sz * 8.8, sz * -1.24, 0, 0);
+    const body = new THREE.Mesh(new RoundedBoxGeometry(5.2 * S, len * S, 39 * S, 2, .018), cm);
+    body.position.set(0, (-7 - len / 2) * S, 0); body.receiveShadow = true; g.add(body);
+    g.position.set(wx(cx), (L + railZ) * S, wz(cy)); wg.add(g);
+  };
+
+  // 2 · Struttura 1 (far left, 100 cm) & Struttura 3 (center-right, 100 cm) — identical KOMPLEMENT layout
+  for (const [mi, [x0, x1]] of [[0, frames[0]], [2, frames[2]]]) {
+    shelf(x0, x1, 208.8);                                                       // Hole 63: top shelf
+    rail(x0, x1, 204.0);                                                        // Hole 62: clothes rail
+    shelf(x0, x1, 87.2);                                                        // Hole 25: shelf above drawers
+    drawer(x0, x1, 71.2);                                                       // Hole 20: top drawer
+    drawer(x0, x1, 52.0);                                                       // Hole 14: middle drawer
+    drawer(x0, x1, 32.8);                                                       // Hole 8:  bottom drawer
+    meshBasket(x0, x1, 11.5);                                                   // Hole 6:  dark grey mesh basket
+    // props inside modules 1 & 3
+    const cy = (YBK + YF) / 2;
+    toteBag(x0 + 20, cy, 208.8 + T, 22, 15, 18, 0x7d573f);
+    if (mi === 0) foldedStack(x0 + 54, cy, 208.8 + T, 28, 30, [0x4c535b, 0x626b75, 0x3b414a]);
+    else {
+      pan(x0 + 38, x0 + 66, cy - 12, cy + 12, 208.8 + T, 208.8 + T + 13, sMat(0x2e3136, .82));
+      toteBag(x0 + 82, cy, 208.8 + T, 22, 15, 18, 0x7d573f);
+    }
+    const shirtCols = mi === 0
+      ? [0x5d646d, 0x33404f, 0xeae7e0, 0x38495c, 0xc9d2dc, 0x8ea0b5]
+      : [0x6e859c, 0x45494f, 0xebe8e2, 0x2f3338, 0x5c728a, 0x7a7d82];
+    shirtCols.forEach((col, i) => hangingShirt(x0 + 13 + i * 14.5, cy, 204.0, 68 + (i % 3) * 6, col));
+    foldedStack(x0 + 24, cy + 2, 87.2 + T, 26, 28, [0x3d424a, 0x7e8792, 0xd8d1c5]);
+    foldedStack(x0 + 56, cy + 2, 87.2 + T, 24, 26, [0x9f8f7a, 0xe2ddd4]);
+    foldedStack(x0 + 82, cy + 2, 87.2 + T, 22, 26, [0xb8a99a, 0x6a727a]);
+    foldedStack(x0 + 30, cy + 2, 12.4, 24, 26, [0x363a40, 0x525861]);
+    foldedStack(x0 + 72, cy + 2, 12.4, 24, 26, [0x2b2e33, 0x484d54]);
+  }
+
+  // 3 · Struttura 2 (center-left, 100 cm): tall rail, glass shelf, pull-out tray w/ 3 felt inserts, 1 drawer, trouser hanger
+  {
+    const [x0, x1] = frames[1], ix0 = x0 + T, ix1 = x1 - T, cy = (YBK + YF) / 2;
+    rail(x0, x1, 227.5);                                                        // Hole 70: tall clothes rail
+    const dressCols = [0x2b2e33, 0xe8ecf0, 0xf2dfd8, 0xf0eee8, 0xd9e1ea, 0xcfd8e3];
+    dressCols.forEach((col, i) => hangingShirt(x0 + 14 + i * 14.2, cy, 227.5, i === 2 ? 98 : 74 + (i % 2) * 8, col));
+    // Hole 29: KOMPLEMENT glass shelf (grigio-beige frame + clear tempered glass pane)
+    const gz = 100.0;
+    pan(ix0, ix1, YF - 3.6, YF - .4, gz, gz + T);                               // front rail
+    pan(ix0, ix1, YBK, YBK + 3.2, gz, gz + T);                                  // back rail
+    pan(ix0, ix0 + 3.0, YBK + 3.2, YF - 3.6, gz, gz + T);                       // left rail
+    pan(ix1 - 3.0, ix1, YBK + 3.2, YF - 3.6, gz, gz + T);                       // right rail
+    pan(ix0 + 3.0, ix1 - 3.0, YBK + 3.2, YF - 3.6, gz + .6, gz + 1.2, M.glass); // tempered glass pane
+    // Hole 26: KOMPLEMENT pull-out tray + 3 light grey felt inserts (25 cm + 25 cm + 40 cm)
+    const tz = 90.4, ty0 = YBK + 1.5, ty1 = YF - 1.0;
+    pan(ix0 + .6, ix1 - .6, ty1 - 1.5, ty1, tz, tz + 6.4);                      // tray front
+    pan(ix0 + .6, ix1 - .6, ty0, ty1 - 1.5, tz, tz + 1.2);                      // tray bottom
+    pan(ix0 + .6, ix0 + 1.8, ty0, ty1 - 1.5, tz, tz + 5.8);                     // left side
+    pan(ix1 - 1.8, ix1 - .6, ty0, ty1 - 1.5, tz, tz + 5.8);                     // right side
+    // 3 light-grey felt organizers inside the pull-out tray
+    const fz0 = tz + 1.2, fz1 = tz + 5.4, fy0 = ty0 + 1.2, fy1 = ty1 - 2.2;
+    pan(ix0 + 2.2, ix1 - 2.2, fy0, fy1, fz0, fz0 + .6, IKFLT);                  // felt base mat
+    for (const fx of [ix0 + 2.2, ix0 + 27.5, ix0 + 53.0, ix1 - 2.2]) pan(fx - .4, fx + .4, fy0, fy1, fz0, fz1, IKFLT);
+    for (const fy of [fy0, (fy0 + fy1) / 2, fy1]) pan(ix0 + 2.2, ix1 - 2.2, fy - .4, fy + .4, fz0, fz1, IKFLT);
+    pan(ix0 + 14.8, ix0 + 15.6, fy0, fy1, fz0, fz1 - .6, IKFLT);                // 4-compartment divider
+    for (let y = fy0 + 5; y < fy1 - 3; y += 5) pan(ix0 + 28.5, ix0 + 52.0, y, y + 1.2, fz0 + .6, fz0 + 3.2, IKFLT); // jewelry rolls
+    // Hole 20: KOMPLEMENT drawer
+    drawer(x0, x1, 71.2);
+    // Hole 18: KOMPLEMENT pull-out trouser hanger + draped trousers
+    const pz = 64.8, py0 = YBK + 2.0, py1 = YF - 1.5;
+    pan(ix0 + .8, ix1 - .8, py1 - 1.4, py1, pz, pz + 2.8);                      // front bar
+    pan(ix0 + .8, ix1 - .8, py0, py0 + 1.4, pz, pz + 2.8);                      // back bar
+    pan(ix0 + .8, ix0 + 2.2, py0, py1, pz, pz + 2.8);                           // left rail
+    pan(ix1 - 2.2, ix1 - .8, py0, py1, pz, pz + 2.8);                           // right rail
+    const pantCols = [0x3b3f45, 0x5c636b, 0x868c92, 0x4b5868, 0x9b9286, 0x353b45, 0x6c737d, 0x2f3b4d, 0x7e786f];
+    pantCols.forEach((col, i) => {
+      const rx = ix0 + 8.5 + i * 9.8;
+      if (L + pz + 2 <= CUT) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(.45 * S, .45 * S, (py1 - py0 - 2.8) * S, 8), IKDG);
+        place(rod, rx, (py0 + py1) / 2, pz + 1.6, Math.PI / 2, 0, 0);
+      }
+      if (L + pz <= CUT) {
+        const pm = sMat(col, .92, { diffuseRoughness:.86, bumpMap:wovenTex, bumpScale:.4 });
+        place(new THREE.Mesh(new RoundedBoxGeometry(3.2 * S, 46 * S, 32 * S, 2, .012), pm), rx, (py0 + py1) / 2, pz - 22.5);
+      }
+    });
+  }
+
+  // 4 · Struttura 4 (far right, 50 cm): 6 evenly spaced KOMPLEMENT shelves (Holes 9, 19, 30, 41, 52, 63)
+  {
+    const [x0, x1] = frames[3], cx = (x0 + x1) / 2, cy = (YBK + YF) / 2;
+    const zs = [36.0, 68.0, 103.2, 138.4, 173.6, 208.8];
+    for (const z of zs) shelf(x0, x1, z);
+    toteBag(cx, cy, 208.8 + T, 24, 16, 19, 0x7d573f);
+    foldedStack(cx, cy + 2, 173.6 + T, 24, 28, [0x9c8b76, 0xded9cf, 0x6d747c]);
+    foldedStack(cx, cy + 2, 138.4 + T, 24, 28, [0x4c545e, 0x89929c, 0xc9c3b8]);
+    foldedStack(cx, cy + 2, 103.2 + T, 24, 28, [0x7e766d, 0xb8aba0, 0x45494f]);
+    foldedStack(cx, cy + 2, 68.0 + T,  24, 28, [0x58626e, 0x9aa2ab, 0xe2ded6]);
+    foldedStack(cx, cy + 2, 36.0 + T,  24, 28, [0x6e757e, 0x8d959e, 0x3b4048]);
+  }
+
+  // 5 · Dark reveals between frames and 7 hinged TYSSEDAL 50 × 229 grigio-beige doors with brass ENERYDA knobs
+  for (const x of [52, 102, 152, 202, 252, 302]) pan(x - .2, x + .2, YF, YF + .3, 5.8, 235.2, M.slot);
+  // Shared lathe geometry for the 27 mm ENERYDA brass knob (profile rotated around Y, then tilted to project along +Z/+Y)
+  const knobPts = [[0,0],[.85,0],[.85,.28],[.42,.35],[.42,1.65],[1.18,2.15],[1.35,2.35],[1.32,2.52],[.95,2.58],[0,2.48]].map(([r, y]) => new THREE.Vector2(r * S, y * S));
+  const knobGeo = new THREE.LatheGeometry(knobPts, 20);
+  knobGeo.rotateX(Math.PI / 2);
+
+  for (const d of MASTER_DOORS) {
+    const hx = d.hinge === 'L' ? d.x0 : d.x1, hy = YF + DT;
+    const pivot = new THREE.Group(), inner = new THREE.Group();
+    pivot.position.set(wx(hx), 0, wz(hy)); inner.position.set(-wx(hx), 0, -wz(hy)); pivot.add(inner);
+    const dp = (x0, x1, y0, y1, z0, z1, m = BODY) => prism(R(x0, x1, y0, y1), L + z0, L + z1, m, inner, { edges:false });
+    let sw = 6.4, kz = 117.8;
+    const y0 = YF, y1 = YF + DT;
+    if (style === 'forsand') {
+      // FORSAND: smooth flat matte-white slab (1.8 thick)
+      dp(d.x0, d.x1, y0, y1, 5.8, 235.2);
+    } else if (style === 'bergsbo') {
+      // BERGSBO: matte-white 5-panel recessed shaker door (5 equal panels, 6.2 stiles, 6.5 top/bottom, four 4.6 mid-rails)
+      sw = 6.2; kz = 120.5;
+      const yBack = YF + 1.15;
+      dp(d.x0, d.x1, y0, yBack, 5.8, 235.2);                                    // continuous recessed core
+      dp(d.x0, d.x0 + sw, yBack, y1, 5.8, 235.2);                               // left stile
+      dp(d.x1 - sw, d.x1, yBack, y1, 5.8, 235.2);                               // right stile
+      dp(d.x0 + sw, d.x1 - sw, yBack, y1, 5.8, 12.3);                           // bottom rail
+      dp(d.x0 + sw, d.x1 - sw, yBack, y1, 228.7, 235.2);                        // top rail
+      for (const rz of [51.9, 96.1, 140.3, 184.5]) dp(d.x0 + sw, d.x1 - sw, yBack, y1, rz, rz + 4.6); // 4 mid-rails
+    } else {
+      // TYSSEDAL: grigio-beige 3-panel beveled shaker door (tall lower, short middle, tall upper)
+      const yBack = YF + 1.0, yBev = YF + 1.48;
+      dp(d.x0, d.x1, y0, yBack, 5.8, 235.2);                                    // continuous inner core slab
+      dp(d.x0, d.x0 + sw, yBack, y1, 5.8, 235.2);                               // left stile
+      dp(d.x1 - sw, d.x1, yBack, y1, 5.8, 235.2);                               // right stile
+      dp(d.x0 + sw, d.x1 - sw, yBack, y1, 5.8, 13.3);                           // bottom rail
+      dp(d.x0 + sw, d.x1 - sw, yBack, y1, 94.3, 99.8);                          // lower mid-rail
+      dp(d.x0 + sw, d.x1 - sw, yBack, y1, 135.8, 141.3);                        // upper mid-rail
+      dp(d.x0 + sw, d.x1 - sw, yBack, y1, 228.7, 235.2);                        // top rail
+      for (const [za, zb] of [[13.3, 94.3], [99.8, 135.8], [141.3, 228.7]]) {
+        const px0 = d.x0 + sw, px1 = d.x1 - sw, bw = 1.0;
+        dp(px0, px0 + bw, yBack, yBev, za, zb); dp(px1 - bw, px1, yBack, yBev, za, zb);
+        dp(px0 + bw, px1 - bw, yBack, yBev, za, za + bw); dp(px0 + bw, px1 - bw, yBack, yBev, zb - bw, zb);
+      }
+    }
+    // ENERYDA 27 mm brass knob on the free-edge stile
+    const kx = d.hinge === 'L' ? d.x1 - sw / 2 : d.x0 + sw / 2;
+    if (L + kz + 2 <= CUT) {
+      const knob = new THREE.Mesh(knobGeo, HANDLE_GOLD);
+      knob.position.set(wx(kx), (L + kz) * S, wz(y1)); knob.castShadow = false; knob.receiveShadow = true;
+      inner.add(knob);
+    }
+    const open = !!DOOR_OPEN[d.id];
+    pivot.userData = { door:d.id, swing:(d.hinge === 'L' ? -1 : 1) * Math.PI * .5, open, noGI:true, masterWardrobe:true };
+    pivot.rotation.y = open ? pivot.userData.swing : 0; G.fittings.add(pivot);
+  }
+}
+function rebuildMasterWardrobe() {
+  for (let i = G.fittings.children.length - 1; i >= 0; i--) {
+    if (G.fittings.children[i].userData.masterWardrobe) G.fittings.remove(G.fittings.children[i]);
+  }
+  buildMasterWardrobe();
+  renderer.shadowMap.needsUpdate = true;
+}
 function syncWardrobe() { for (const g of G.fittings.children) if (g.userData.slide !== undefined || g.userData.swing !== undefined) g.userData.open = !!DOOR_OPEN[g.userData.door]; }
 // White kitchen fronts (handle-less): door/drawer reveals as thin dark strips, copper finger channel (gola) under the top, white plinths
 const copperMat = brassMat;                     // gola in the same aged brass as the kitchen tap (owner's choice)
@@ -1689,8 +1996,6 @@ function buildKitchenSink() {
   prism(PEN, B, L, M.viola, G.fittings, { edges:false });                       // body below the basin
   holed(PEN, sinkHole(SINK.wall), SINK.r + SINK.wall, L, T - 2, M.viola);      // around the basin
   holed(PEN, sinkHole(), SINK.r, T - 2, T, M.viola);                           // 2 cm top: stone edge shows round the opening
-  const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.6, .9, 1.8)), edgeMat);
-  box.position.set(wx(681), (B + 45) * S, wz(538)); G.fittings.add(box);
   // basin: ceramic walls + floor
   const ring = new THREE.Shape(); rrPath(...sinkHole(SINK.wall), SINK.r + SINK.wall, ring); ring.holes.push(rrPath(...sinkHole(), SINK.r));
   const rg = new THREE.ExtrudeGeometry(ring, { depth:(T - 2 - L) * S, bevelEnabled:false, curveSegments:8 }); rg.rotateX(-Math.PI / 2);
@@ -1975,7 +2280,7 @@ function buildFittings() {
     const g = new THREE.CylinderGeometry(r * S, r * S, Math.max(z1 - z0, .5) * S, 32);
     const m = new THREE.Mesh(g, M[mk]); m.position.set(wx(cx), (z0 + z1) / 2 * S, wz(cy)); G.fittings.add(m);
   }
-  buildPeninsulaSlab(); buildKitchenSink(); buildKitchenFronts(); buildSplashback(); buildEntryWardrobe();
+  buildPeninsulaSlab(); buildKitchenSink(); buildKitchenFronts(); buildSplashback(); buildEntryWardrobe(); buildMasterWardrobe();
   buildBathDetails();
   for (const p of PLAN.panels) panel(p);
   { const L = lvl(436, 5); addGloss('y', 0, 366, 506, L, 240 + L, 1); }   // shower back wall reflects for real up close
@@ -2071,7 +2376,7 @@ function buildDoors() {
   });
 }
 function toggleDoor(id) {
-  if (id.startsWith('WR')) { DOOR_OPEN[id] = !DOOR_OPEN[id]; syncWardrobe(); return; }   // entrance unit door: swing
+  if (id.startsWith('WR') || id.startsWith('WM')) { DOOR_OPEN[id] = !DOOR_OPEN[id]; syncWardrobe(); return; }   // wardrobe door: swing
   DOOR_OPEN[id] = !doorOpen(id);
   if (id[0] === 'S') buildDoors();               // pocket door: redraw
   else for (const p of G.doors.children) if (p.userData.door === id) {
@@ -2368,6 +2673,9 @@ const FM = {
   morbylangaOakB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 7), true) }),  // brown-stained oak plank B (distinct grain)
   morbylangaOakV: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.16, clearcoatRoughness:.42, ...wood(morbylangaTex(true, 3)) }),          // upright posts (vertical grain)
   morbylangaEnd: new THREE.MeshStandardMaterial({ color:0x5d432e, roughness:.68 }),                                                                                   // end-grain finger joints
+  maupiAcaciaA: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(1), true) }),         // Sklum Maupi dark oiled acacia plank A
+  maupiAcaciaB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(5), true) }),         // Sklum Maupi dark oiled acacia plank B
+  maupiSteel: new THREE.MeshStandardMaterial({ color:0xe8e2d5, roughness:.48, metalness:.12 }),                                                                     // warm off-white powder-coated steel sled legs
   powderBlack: new THREE.MeshStandardMaterial({ color:0x1c1d1e, roughness:.55, metalness:.35 }),
   powderWhite: new THREE.MeshStandardMaterial({ color:0xeeece7, roughness:.5, metalness:.15 }),
   poufBeige: new THREE.MeshPhysicalMaterial({ color:0xd8ccb8, roughness:1, diffuseRoughness:.85, bumpMap:wovenTex, bumpScale:1.4 }),
@@ -2553,6 +2861,7 @@ const ALEA_COLORS = [
 ];
 const PIPE_SW = 'inset 0 0 0 3px #ebe2d0, inset 0 0 0 4px rgba(0,0,0,.14)';
 const KIVIK_COLORS = [
+  ['cinigliaCrema','Ciniglia beige crema','#e7e2d9'], ['cinigliaGrano','Ciniglia marrone grano','#b9a894'],
   ['tallmyraFumo','Tallmyra grigio fumo','#7d7a75'], ['tallmyraBeige','Tallmyra beige','#a99c8c'], ['tallmyraBN','Tallmyra bianco-nero','#aca9a4'], ['tallmyraBlu','Tallmyra blu','#3f4c61'],
   ['tallmyraVerdeC','Tallmyra verde chiaro','#979e8a'], ['tallmyraVerdeS','Tallmyra verde scuro','#404b39'],
   ['tibbleby','Tibbleby beige-grigio','#9a9387'], ['kelinge','Kelinge grigio-turchese','#54686a'],
@@ -2648,6 +2957,42 @@ function diningMorbylanga() {
   // Subtle recessed support pads on top of the cross-bars under the center planks
   for (const x of [x0 + 5.5 + P / 2, x1 - 5.5 - P / 2]) rail(x - 2.5, x + 2.5, fy0 + 9, fy1 - 9, frameTop - .1, topBot + .1);
   const xs = [tx - 30, tx + 30];                                       // 4 chairs fitting cleanly inside the 115 cm span
+  return xs.flatMap(x => [[x, y0, -1], [x, y1, 1]]);
+}
+function diningMaupi() {
+  // Sklum Maupi rectangular dining table (153656 / id_c=331491): 180 × 90 × h 76 cm (under 72 cm → 4 cm top).
+  // Two solid finger-jointed dark-oiled acacia halves separated by a crisp 4 mm center groove, resting on two
+  // inset warm-cream powder-coated steel sled frames (6 × 4 cm rectangular tube, 58 cm inner width / 66 cm outer,
+  // 120 cm clear between frames, 24 cm end overhang, 12 cm side overhang, discreet dark leveling feet).
+  const tx = 887, ty = 405, L = 180, W = 90, H = 76, T = 4.0;
+  const x0 = tx - L / 2, x1 = tx + L / 2, y0 = ty - W / 2, y1 = ty + W / 2;
+  const under = H - T, B = .25;                                        // 72→76 cm top, 2.5 mm eased chamfer
+  const plank = (ya, yb, mat) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(wx(x0 + B), -wz(yb - B)); sh.lineTo(wx(x1 - B), -wz(yb - B));
+    sh.lineTo(wx(x1 - B), -wz(ya + B)); sh.lineTo(wx(x0 + B), -wz(ya + B)); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth:(T - 2 * B) * S, bevelEnabled:true, bevelThickness:B * S, bevelSize:B * S, bevelSegments:2 });
+    g.rotateX(-Math.PI / 2);
+    const P = g.attributes.position, UV = g.attributes.uv, xMin = wx(x0), zMin = wz(ya), len = L * S, wid = (yb - ya) * S;
+    for (let i = 0; i < P.count; i++) UV.setXY(i, (P.getX(i) - xMin) / len, (P.getZ(i) - zMin) / wid);
+    UV.needsUpdate = true;
+    const m = new THREE.Mesh(g, mat); m.position.y = (under + B) * S; m.castShadow = m.receiveShadow = true; G.furniture.add(m);
+  };
+  plank(y0, ty - .2, FM.maupiAcaciaA);                                 // half 1 (44.8 cm wide)
+  plank(ty + .2, y1, FM.maupiAcaciaB);                                 // half 2 (44.8 cm wide) — crisp 4 mm center groove
+  // Two closed rectangular warm-cream steel sled frames: 6 cm along L × 4 cm across W, 58 cm inner / 66 cm outer width
+  const bar = (a, b, c, d, z0, z1) => soft(a, b, c, d, z0, z1, FM.maupiSteel, .25);
+  const P = 6, Q = 4, fy0 = ty - 33, fy1 = ty + 33;                    // inset 12 cm from each long edge
+  for (const [a, sgn] of [[x0, 1], [x1, -1]]) {
+    const fa = a + sgn * 24, fb = fa + sgn * P, xa = Math.min(fa, fb), xb = Math.max(fa, fb);   // 120 cm clear between frames
+    bar(xa, xb, fy0, fy0 + Q, .5, under);                              // vertical posts
+    bar(xa, xb, fy1 - Q, fy1, .5, under);
+    bar(xa, xb, fy0, fy1, .5, 4.5);                                    // bottom sled bar
+    bar(xa, xb, fy0, fy1, under - 3.5, under);                         // top mounting bar under the tabletop
+    // Discreet dark rubber leveling pads under the bottom sled corners
+    for (const py of [fy0 + 3, fy1 - 3]) soft(xa + 1, xb - 1, py - 1.5, py + 1.5, 0, .5, FM.powderBlack, .15);
+  }
+  const xs = [tx - 32, tx + 32];                                       // 4 chairs fitting generously inside the 120 cm span
   return xs.flatMap(x => [[x, y0, -1], [x, y1, 1]]);
 }
 // Rug colours: neutrals and deep tones that work with oak parquet and the sofa palette
@@ -3224,6 +3569,7 @@ const CATALOG = {
     { id:'tarsele150', name:'IKEA TARSELE · chiuso 150 × 80 · 4 sedie', build:() => diningTarsele(false) },
     { id:'tarsele200', name:'IKEA TARSELE · aperto 200 × 80 · 6 sedie', build:() => diningTarsele(true) },
     { id:'morbylanga', name:'IKEA MÖRBYLÅNGA · rovere marrone · 140 × 85 · 4 sedie', build:diningMorbylanga },
+    { id:'maupi',      name:'Sklum Maupi · acacia e metallo crema · 180 × 90 · 4 sedie', build:diningMaupi },
     { id:'none',       name:'Nessuno',                                  build:() => [] },
   ]},
   // Chairs are placed on the seat slots the chosen table returns: [x, table edge y, side]
@@ -3236,6 +3582,11 @@ const CATALOG = {
   nightstands: { label:'Comodini', options:[
     { id:'gabrielle', name:'Sklum Gabrielle · marmo beige Dyna · 35 × 35 × h 50 (×2)', build:nightstandsGabrielle },
     { id:'none',      name:'Nessuno',                                                   build:() => {} },
+  ]},
+  wardrobe: { label:'Armadio camera 1', options:[
+    { id:'tyssedal', name:'IKEA PAX TYSSEDAL · grigio-beige · 350 × 60 × h 236', build:() => {} },
+    { id:'bergsbo',  name:'IKEA PAX BERGSBO · bianco · 350 × 60 × h 236',        build:() => {} },
+    { id:'forsand',  name:'IKEA PAX FORSAND · bianco liscio · 350 × 60 × h 236', build:() => {} },
   ]},
   chairs: { label:'Sedie', options:[
     { id:'jolie',           name:'Sklum Jolie · ciniglia beige crema · legno naturale · 50 × 54 × h 74', build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, false, '#e7e2d9')) },
@@ -3250,7 +3601,7 @@ const CATALOG = {
 function placeChairs(seats, off, draw) {
   for (const [x, edge, side] of seats || []) draw(x, edge + side * off, side < 0 ? Math.PI : 0, side);
 }
-const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraFumo', coffee:'dolvenPouf', rugColor:'orig', dining:'tarsele150', chairs:'jolie', chairColor:'jolieCrema', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'sabbia', nightstands:'gabrielle' };
+const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraFumo', coffee:'dolvenPouf', rugColor:'orig', dining:'tarsele150', chairs:'jolie', chairColor:'jolieCrema', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'sabbia', nightstands:'gabrielle', wardrobe:'tyssedal' };
 const CHOICE = { ...DEFAULT_CHOICE };
 // restore the last selection on this device; any missing or no-longer-valid value falls back to the default
 try {
@@ -3712,8 +4063,8 @@ function renderChairSwatches() {                                 // …and the c
   if (!chairSwHost) return; chairSwHost.innerHTML = '';
   const pal = pickItem('chairs').colors; if (pal) swatches(pal, 'chairColor', 'Tessuto sedie', () => buildFurniture(), chairSwHost);
 }
-const SLOT_ROOM = { sofa:'sogg', coffee:'sogg', lamps:'sogg', dining:'pranzo', chairs:'pranzo', pendant:'pranzo', bed:'cam1', nightstands:'cam1' };
-const SLOT_LABEL = { sofa:'Divano', coffee:'Tavolino', lamps:'Applique', dining:'Tavolo', chairs:'Sedie', pendant:'Lampadario', bed:'Letto', nightstands:'Comodini' };
+const SLOT_ROOM = { sofa:'sogg', coffee:'sogg', lamps:'sogg', dining:'pranzo', chairs:'pranzo', pendant:'pranzo', bed:'cam1', nightstands:'cam1', wardrobe:'cam1' };
+const SLOT_LABEL = { sofa:'Divano', coffee:'Tavolino', lamps:'Applique', dining:'Tavolo', chairs:'Sedie', pendant:'Lampadario', bed:'Letto', nightstands:'Comodini', wardrobe:'Armadio' };
 const roomBox = slot => $('room-' + (SLOT_ROOM[slot] || 'sogg'));
 const shortName = n => { const p = n.split(' · '); return (p[0] + (n.startsWith('IKEA TARSELE') ? ' ' + p[1].split(' ')[0] : '')).replace(/^(IKEA|Sklum|Kave Home|Beliani|Westwing|Design For The People|Maisons du Monde) /, ''); };
 function syncRoomSummaries() {                   // the current pick, at a glance, on each closed room
@@ -3739,7 +4090,9 @@ for (const [slot, def] of Object.entries(CATALOG)) {
     if (slot === 'sofa') { const pal = pickItem('sofa').colors; if (pal && !pal.some(c => c[0] === CHOICE.sofaColor)) CHOICE.sofaColor = pal[0][0]; renderSofaSwatches(); }
     if (slot === 'chairs') { const pal = pickItem('chairs').colors; if (pal && !pal.some(c => c[0] === CHOICE.chairColor)) CHOICE.chairColor = pal[0][0]; renderChairSwatches(); }
     if (slot === 'bed') { const pal = pickItem('bed').colors; if (pal && !pal.some(c => c[0] === CHOICE.bedColor)) CHOICE.bedColor = pal[0][0]; renderBedSwatches(); }
-    try { localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } catch {} buildFurniture(); syncRoomSummaries();
+    try { localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } catch {}
+    if (slot === 'wardrobe') rebuildMasterWardrobe(); else buildFurniture();
+    syncRoomSummaries();
   };
   lab.appendChild(sel); roomBox(slot).appendChild(lab);
   if (slot === 'sofa') { sofaSwHost = document.createElement('div'); roomBox(slot).appendChild(sofaSwHost); renderSofaSwatches(); }
