@@ -89,7 +89,7 @@ const PLAN = {
     { r:[366,506,280.4,292.4], ops:[[366,433.5,0,222]] },   // bath 1 | laundry (pocket door)
     { r:[366,506,418.5,430.5], ops:[[366,433.5,0,222]] },   // laundry | hallway (pocket door)
     { r:[681,693,-6.1,270.4], ops:[[81,160.5,0,237]] },     // bath 2 | bedroom 2 (pocket door, 2.10 above +27 floor)
-    { r:[556,1064,270.4,285.4], ops:[[962,1042,0,237]] },   // bedrooms | kitchen + living (D7: standard door, 2.10 above bedroom 2's +27 floor)
+    { r:[556,1064,270.4,285.4], ops:[[962,1042,26.9,237]] }, // bedrooms | kitchen + living (D7: 2.10 door sitting above the +27 step)
     { r:[556,606,63.9,75.9], h:277 },                       // shower stub wall, bath 2 (up to 250 clear ceiling)
     { r:[1042,1064,488,529] },                              // chimney flue
     { r:[556,711,688,698], h:282 },                         // plasterboard partition kitchen | entrance (10 cm, up to kitchen's 2.70 clear ceiling)
@@ -119,7 +119,7 @@ const PLAN = {
     { id:'D1', hinge:[354,89.5],   w:80,   closed:[0,1],  open:[-1,0] },
     { id:'D2', hinge:[354,513.5],  w:80,   closed:[0,-1], open:[-1,0] },
     // D5 (hallway ↔ kitchen) removed: open passage, no door leaf
-    { id:'D7', hinge:[1042,285.4], w:80,   closed:[-1,0], open:[0,1], h:225, z0:12, mirror:true, gold:true },   // bedroom 2: full-height mirror on the living face, pulls open into the living room
+    { id:'D7', hinge:[1042,285.4], w:80,   closed:[-1,0], open:[0,1], h:210, z0:27, mirror:true, gold:true },   // bedroom 2: sits above the +27 step, full-height mirror on the living face, pulls open into the living room
     { id:'F1', hinge:[577.5,909],  w:113,  closed:[1,0],  open:[0,-1], h:230, classic:true },   // front door: one classic brown leaf, hinged on the right (seen from inside), opens inward
   ],
 
@@ -1028,6 +1028,7 @@ function lvl(x, y) {
   if (x > 1114) return 0;                                         // balcony
   if (x >= 556 && x <= 711 && y >= 688) return 0;                 // entrance landing + door recess
   if (x >= 522 && x <= 1064 && y >= -6.1 && y <= 270.4) return 27; // bedroom 2 + bathroom 2
+  if (x >= 962 && x <= 1042 && y > 270.4 && y <= 285.4) return 27; // D7 doorway threshold on top of the step
   return 12;
 }
 function inPoly([x, y], poly) {
@@ -1063,9 +1064,10 @@ function buildFloors() {
   }
   // thresholds under door openings and window niches
   const extra = [R(354,366,89.5,169.5), R(354,366,433.5,513.5), R(366,433.5,280.4,292.4), R(366,433.5,418.5,430.5),
-    R(681,693,81,160.5), R(962,1042,270.4,285.4), R(506,556,437.5,517.5), R(577.5,690.5,863,909),
+    R(681,693,81,160.5), R(506,556,437.5,517.5), R(577.5,690.5,863,909),
     ...PLAN.windows.map(w => w.niche)];
   extra.forEach(p => { const L = lvl(...cen(p)); if (L > 0) prism(p, 0, L - .1, M.step, G.floors, { cut:false, edges:false }); flat(p, L, M.tile, G.floors); });
+  flat(R(962,1042,270.4,285.4), 27, M.parquet, G.floors);   // D7 threshold at bedroom 2 level (+27), over the masonry step riser
 }
 
 // A wall running along y, built in one piece from its elevation (outline with the door notches, extruded through the
@@ -2319,7 +2321,8 @@ function buildDoors() {
     const ex = hx + cx * w, ey = hy + cy * w;
     const leaf = cx !== 0 ? R(Math.min(hx, ex), Math.max(hx, ex), Math.min(hy, hy + ny * t), Math.max(hy, hy + ny * t))
                           : R(Math.min(hx, hx + nx * t), Math.max(hx, hx + nx * t), Math.min(hy, ey), Math.max(hy, ey));
-    const base = d.z0 ?? lvl(hx + ox * 20 + cx * w / 2, hy + oy * 20 + cy * w / 2);
+    const openLvl = lvl(hx + ox * 20 + cx * w / 2, hy + oy * 20 + cy * w / 2);
+    const base = d.z0 ?? openLvl;
     const pivot = new THREE.Group(), inner = new THREE.Group();
     pivot.position.set(wx(hx), base * S, wz(hy)); inner.position.set(-wx(hx), 0, -wz(hy)); pivot.add(inner); G.doors.add(pivot);
     prism(leaf, 0, h, d.classic ? M.doorBrown : M.door, inner, { edges: !d.classic });
@@ -2364,7 +2367,7 @@ function buildDoors() {
     if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
     pivot.userData = { door:d.id, target: doorOpen(d.id) ? -da : 0 }; pivot.rotation.y = pivot.userData.target;
     const pts = [];
-    for (let i = 0; i <= 32; i++) { const a = a0 + da * i / 32; pts.push(new THREE.Vector3(wx(hx + Math.cos(a) * w), base * S + .004, wz(hy + Math.sin(a) * w))); }
+    for (let i = 0; i <= 32; i++) { const a = a0 + da * i / 32; pts.push(new THREE.Vector3(wx(hx + Math.cos(a) * w), openLvl * S + .004, wz(hy + Math.sin(a) * w))); }
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), arcMat); line.computeLineDistances(); G.doors.add(line);
     doorHit(d.id, cx !== 0 ? R(Math.min(hx, ex), Math.max(hx, ex), hy - 10, hy + 10) : R(hx - 10, hx + 10, Math.min(hy, ey), Math.max(hy, ey)), base, base + h);
   }
