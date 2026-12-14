@@ -79,9 +79,7 @@ const PLAN = {
     { r:[556,577.5,863,913] },                         // south facade
     { r:[577.5,690.5,863,909], ops:[], zOnly:[230,310] },     // lintel over the entrance recess
     { r:[577.5,690.5,909,913], ops:[[577.5,690.5,0,230]] },   // front door
-    { r:[690.5,974,863,913] },
-    { r:[974,1034,863,913] },                          // former 60 × 25 recess, filled flush (owner's request)
-    { r:[1034,1064,863,913] },
+    { r:[690.5,1064,863,913] },                        // south wall (former 60 × 25 recess at 974…1034 filled flush)
     // interior partitions
     // bedroom 1 | bath/laundry/hall. Its bedroom face (x 354) is the wall behind the bed: own paint colour, corner to
     // corner and up under the cornice (Camera 1 → Parete dietro il letto); door reveals stay white
@@ -208,8 +206,8 @@ const PLAN = {
     ['x',522,238,268.4,0,221,1,'greenTile',2],                     // tiled back of the open shelving
     ['x',556,86,140,105,190,1,'mirror',3],                         // rectangular mirror
   ],
-  // Organic mirror (bath 1): [axis, faceAt, centreAlong, centreZ, halfWidth, halfHeight, dir]
-  mirrors: [ ['x',506,117,172,22,48,-1] ],
+  // JYSK REJSBY organic mirror (bath 1, 50 × 100 cm): [axis, faceAt, centreAlong, centreZ, halfWidth, halfHeight, dir]
+  mirrors: [ ['x',506,117,167,25,50,-1] ],
   soffitKit: R(709,711,285.4,688),   // 15 cm plasterboard drop between kitchen (282) and living (297)
   soffitEnt: R(709,711,688,863),     // 27 cm plasterboard drop between entrance (270) and living (297)
   // Sheet E.08 (impianto A/C + VMC). Plenum slots sit in the soffit drop facing the living room;
@@ -220,10 +218,8 @@ const PLAN = {
     vmcUnit: R(637.3,697.3,604.7,674.7),      // VMC unit, above the kitchen false ceiling
     linear:  [[334.9,435],[710.5,810.5]],      // 100 cm linear supply slots in the drop (y ranges)
     grilles: [                                 // [axis x, face dir, y0, y1, z0, z1, kind]
-      [354, -1, 94.5, 164.5, 228, 244, 'mandata'], // bedroom 1, above the bathroom door
-      [354, -1, 438.5, 508.5, 228, 244, 'mandata'],// bedroom 1, above the hallway door
+      [354, -1, 438.5, 508.5, 228, 244, 'mandata'],// bedroom 1, above the hallway/entrance door (only grille in Camera 1)
       [693,  1, 85.4, 155.5, 243, 255, 'mandata'], // bedroom 2, above the bathroom pocket door
-      [354, -1, 281.5, 321.5, 228, 244, 'ripresa'],// bedroom 1 return, centred over the bed
     ],
     vmc: [[476,250,'bath1'],[651,240,'bath2'],[666.5,560,'kit']],   // ceiling extract valves
   },
@@ -1700,7 +1696,7 @@ const MASTER_DOORS = [
   { id:'WM7', x0:302.25, x1:351.75, hinge:'R' },   // Frame 4 (50):  TYSSEDAL 50 right-hinged (knob on left)
 ];
 function buildMasterWardrobe() {
-  const style = (typeof CHOICE !== 'undefined' && CHOICE.wardrobe) || 'tyssedal';
+  const style = (typeof CHOICE !== 'undefined' && CHOICE.wardrobe) || 'forsand';
   const BODY = style === 'tyssedal' ? IKGB : IKW;                               // grigio-beige for TYSSEDAL, matte white for BERGSBO & FORSAND
   const L = lvl(177, 30), YB = 0, YF = 58, YBK = YB + 2.2, T = 1.8, DT = style === 'forsand' ? 1.8 : 2.0, H = 236.4;
   const wg = new THREE.Group(); wg.userData = { noGI:true, masterWardrobe:true }; G.fittings.add(wg);
@@ -2286,24 +2282,57 @@ function buildFittings() {
   buildBathDetails();
   for (const p of PLAN.panels) panel(p);
   { const L = lvl(436, 5); addGloss('y', 0, 366, 506, L, 240 + L, 1); }   // shower back wall reflects for real up close
+  // JYSK REJSBY 50 × 100 cm organic frameless wall mirror (72 uniform arc-length C∞ contour points traced directly
+  // from official product photo): recessed dark-steel mounting plate (floats mirror off wall for natural shadow) +
+  // 5 mm beveled dark-glass edge slab + live planar reflective mirror face inset slightly for crisp polished rim.
+  const rejsbyPts = [
+    [-.4601,-.0037],[-.4872,.0318],[-.5000,.0710],[-.4924,.1101],[-.4640,.1452],[-.4235,.1766],[-.3863,.2086],[-.3675,.2445],
+    [-.3713,.2840],[-.3857,.3242],[-.3905,.3631],[-.3720,.4000],[-.3313,.4325],[-.2783,.4578],[-.2210,.4756],[-.1614,.4884],
+    [-.0983,.4970],[-.0310,.5000],[.0373,.4968],[.1020,.4892],[.1618,.4782],[.2190,.4619],[.2732,.4389],[.3179,.4103],
+    [.3469,.3773],[.3611,.3396],[.3638,.2990],[.3531,.2601],[.3280,.2254],[.3002,.1913],[.2890,.1539],[.3032,.1160],
+    [.3354,.0828],[.3738,.0541],[.4119,.0234],[.4421,-.0125],[.4524,-.0502],[.4388,-.0863],[.4156,-.1218],[.4050,-.1586],
+    [.4172,-.1952],[.4448,-.2294],[.4736,-.2625],[.4936,-.2983],[.5000,-.3375],[.4903,-.3765],[.4635,-.4110],[.4208,-.4391],
+    [.3663,-.4608],[.3057,-.4766],[.2430,-.4875],[.1781,-.4946],[.1094,-.4987],[.0388,-.5000],[-.0291,-.4982],[-.0925,-.4933],
+    [-.1542,-.4854],[-.2160,-.4747],[-.2749,-.4606],[-.3264,-.4424],[-.3687,-.4189],[-.4020,-.3898],[-.4253,-.3552],[-.4363,-.3172],
+    [-.4313,-.2794],[-.4091,-.2443],[-.3751,-.2111],[-.3447,-.1768],[-.3349,-.1396],[-.3514,-.1018],[-.3858,-.0669],[-.4247,-.0354],
+  ];
+  const rejsbyEdgeMat = new THREE.MeshPhysicalMaterial({ color:0x444e4d, roughness:.14, metalness:.62, clearcoat:1, clearcoatRoughness:.06, envMapIntensity:1.35 });
+  const rejsbyBackMat = new THREE.MeshStandardMaterial({ color:0x2b2e30, roughness:.48, metalness:.72 });
+  const rejsbyShape = (w, h) => {
+    const curve = new THREE.CatmullRomCurve3(rejsbyPts.map(([u, v]) => new THREE.Vector3(u * w, v * h, 0)), true, 'centripetal');
+    return new THREE.Shape(curve.getPoints(256).map(p => new THREE.Vector2(p.x, p.y)));
+  };
   for (let [axis, at, ca, cz, rx, rz, dir] of PLAN.mirrors) {
     cz += axis === 'x' ? lvl(at + dir * 5, ca) : lvl(ca, at + dir * 5);
     if (cz - rz >= CUT) continue;
-    const geo = new THREE.CircleGeometry(1, 64);
-    const pos = geo.attributes.position;                 // soft blob shape: squash the top-left a little
-    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setX(i, x * (1 + .18 * Math.sin(y * 2.2 + .6))); }
-    geo.scale(rx * S, rz * S, 1);
-    const off = .009 * dir;
-    addMirror(geo, m => {
+    const W = rx * 2 * S, H = rz * 2 * S;
+    const place = (m, dist) => {
+      const off = dist * dir;
       if (axis === 'x') { m.position.set(wx(at) + off, cz * S, wz(ca)); m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
       else { m.position.set(wx(ca), cz * S, wz(at) + off); m.rotation.y = dir > 0 ? 0 : Math.PI; }
-    }, G.fittings, 'fittings');
+    };
+    // Recessed steel mounting plate (1.0 cm deep, inset to 93% of glass width/height → floating wall shadow)
+    const backGeo = new THREE.ExtrudeGeometry(rejsbyShape(W * .93, H * .93), { depth:.010, bevelEnabled:false });
+    const backMesh = new THREE.Mesh(backGeo, rejsbyBackMat);
+    backMesh.castShadow = backMesh.receiveShadow = true;
+    place(backMesh, .001); G.fittings.add(backMesh);
+    // 5 mm frameless mirror glass body with crisp polished slate-glass beveled rim
+    const glassGeo = new THREE.ExtrudeGeometry(rejsbyShape(W, H), { depth:.0042, bevelEnabled:true, bevelThickness:.0008, bevelSize:.0008, bevelSegments:4 });
+    const glassMesh = new THREE.Mesh(glassGeo, rejsbyEdgeMat);
+    glassMesh.castShadow = glassMesh.receiveShadow = true;
+    place(glassMesh, .011); G.fittings.add(glassMesh);
+    // Live planar mirror reflection inset slightly so the 1.5 mm dark polished glass edge frames it cleanly
+    const faceGeo = new THREE.ShapeGeometry(rejsbyShape(W * .993, H * .996));
+    addMirror(faceGeo, m => place(m, .0163), G.fittings, 'fittings');
   }
   const b = PLAN.balcony;
   for (const r of b.rails) prism(r, 0, b.railH, M.rail, G.fittings, { edges:false });
 }
 
 const goldMat = new THREE.MeshStandardMaterial({ color:0xd2ad62, roughness:.28, metalness:1, envMapIntensity:1.3 });
+const birdieBrassMat = new THREE.MeshStandardMaterial({ color:0xe5cf8e, roughness:.32, metalness:.88, envMapIntensity:1.15 });
+const blackHandleMat = new THREE.MeshStandardMaterial({ color:0x1a1b1c, roughness:.42, metalness:.38, envMapIntensity:.9 });
+const MIRROR_HANDLE_COLORS = [['gold','Oro','#e2cb88'], ['black','Nera','#1c1d1e']];
 let DOORS_OPEN = true;                       // menu default for every door; a click on a door overrides it for that one
 const DOOR_OPEN = {};                        // per-door state: id → open?
 const doorOpen = id => DOOR_OPEN[id] ?? DOORS_OPEN;
@@ -2346,21 +2375,83 @@ function buildDoors() {
       const x0m = Math.min(hx, ex) + 1.5, x1m = Math.max(hx, ex) - 1.5, f = hy + oy * .5;
       addMirror(new THREE.PlaneGeometry((x1m - x0m) * S, (h - 3) * S), m => { m.position.set(wx((x0m + x1m) / 2), h / 2 * S, wz(f)); if (oy < 0) m.rotation.y = Math.PI; }, inner, 'doors');
     }
-    const hm = d.gold ? goldMat : d.classic ? brassMat : chrome, gold = !!d.gold;
+    const slim = !!d.gold;
+    const isBirdie = slim && CHOICE.mirrorHandle !== 'black';
+    const hm = slim ? (CHOICE.mirrorHandle === 'black' ? blackHandleMat : birdieBrassMat) : d.classic ? brassMat : chrome;
     if (h > 110) {                                   // lever handles on both faces, 105 cm above the living-side floor, near the latch edge
       const px = hx + cx * (w - 7), py = hy + cy * (w - 7), nX = cx !== 0 ? 0 : nx, nY = cx !== 0 ? ny : 0;
+      // Inspire Birdie (84302674, satin champagne brass aluminium):
+      // Ø 54 mm round rosette & matching lower keyhole escutcheon (both with concentric inner ring groove),
+      // vertical pill/stadium keyhole slot, offset cylindrical neck curving into a rounded overhanging nose,
+      // and an ultra-slim flat horizontal blade with an angled "birdie beak" tip.
+      const birdieRosGeo = isBirdie ? new THREE.LatheGeometry([
+        new THREE.Vector2(0, 0), new THREE.Vector2(.027, 0), new THREE.Vector2(.027, .0074),
+        new THREE.Vector2(.0254, .009), new THREE.Vector2(.0179, .009),
+        new THREE.Vector2(.0176, .0076), new THREE.Vector2(.0168, .0076),
+        new THREE.Vector2(.0165, .009), new THREE.Vector2(0, .009),
+      ], 48) : null;
+      const makeBirdieLever = sign => {
+        const x = v => v * sign;
+        const sh = new THREE.Shape();
+        // 2D front profile (bevel adds ±2 mm all around): overhanging rounded nose at -28 mm,
+        // S-curve drop under the neck, ultra-thin ~8.5 mm horizontal blade to +112 mm with angled beak tip.
+        sh.moveTo(x(-.018), .0075);
+        sh.lineTo(x(.101), .0105);                                  // sleek straight/slightly rising top edge
+        sh.lineTo(x(.110), .0055);                                  // signature angled "birdie" beak tip
+        sh.lineTo(x(.007), .0032);                                  // slim flat underside of the blade
+        sh.bezierCurveTo(x(-.003), .0032, x(-.005), -.009, x(-.015), -.009); // smooth S-curve into thick nose/neck
+        sh.lineTo(x(-.019), -.009);
+        sh.bezierCurveTo(x(-.0275), -.009, x(-.0275), .0075, x(-.018), .0075); // rounded front nose
+        const g = new THREE.ExtrudeGeometry(sh, { depth:.010, bevelEnabled:true, bevelThickness:.0022, bevelSize:.002, bevelSegments:5, curveSegments:32 });
+        g.translate(0, 0, -.005); return g;
+      };
+      const birdieLevPos = isBirdie ? makeBirdieLever(1) : null;
+      const birdieLevNeg = isBirdie ? makeBirdieLever(-1) : null;
+      const birdieSlotGeo = isBirdie ? (() => {                     // vertical pill/stadium keyhole slot (6.2 × 22 mm)
+        const s = new THREE.Shape(), r = .0031, hh = .0078;
+        s.absarc(0, hh, r, 0, Math.PI, false);
+        s.absarc(0, -hh, r, Math.PI, Math.PI * 2, false);
+        s.closePath();
+        return new THREE.ExtrudeGeometry(s, { depth:.0014, bevelEnabled:false, curveSegments:20 });
+      })() : null;
+      const keySlotMat = isBirdie ? FM.powderBlack : null;
       for (const f of [-1, 1]) {
         const off = f < 0 ? 0 : t, sx = nX * (f < 0 ? -1 : 1), sy = nY * (f < 0 ? -1 : 1);
         const fx = px + nX * off, fy = py + nY * off;
-        const hz = gold ? (12 + 105 - base) * S : 1.05;    // gold lever: 105 above the living floor whatever the leaf base
-        const ros = new THREE.Mesh(new THREE.CylinderGeometry(gold ? .021 : .025, gold ? .021 : .025, gold ? .006 : .01, 32), hm);
-        ros.rotation[nX ? 'z' : 'x'] = Math.PI / 2; ros.position.set(wx(fx + sx * .5), hz, wz(fy + sy * .5)); inner.add(ros);
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(gold ? .0065 : .009, gold ? .0065 : .009, .05, 16), hm);
-        neck.rotation[nX ? 'z' : 'x'] = Math.PI / 2; neck.position.set(wx(fx + sx * 2.5), hz, wz(fy + sy * 2.5)); inner.add(neck);
-        const lev = gold                                // slim flat blade, rounded ends
-          ? new THREE.Mesh(new RoundedBoxGeometry(cx !== 0 ? .14 : .009, .011, cx !== 0 ? .009 : .14, 3, .0045), hm)
-          : new THREE.Mesh(new RoundedBoxGeometry(cx !== 0 ? .13 : .018, .018, cx !== 0 ? .018 : .13, 2, .006), hm);
-        lev.position.set(wx(fx + sx * 4.8 - cx * 6.5), hz, wz(fy + sy * 4.8 - cy * 6.5)); inner.add(lev);
+        const hz = slim ? (12 + 105 - base) * S : 1.05;             // slim lever: 105 above the living floor whatever the leaf base
+        if (isBirdie) {
+          const hg = new THREE.Group();
+          hg.position.set(wx(fx), hz, wz(fy));
+          hg.rotation.y = Math.atan2(sx, sy);                       // local +Z = outward from door face, +X = along door
+          const dirX = cy * sx - cx * sy < 0 ? -1 : 1;              // point lever inward toward the hinge side of the leaf
+          // Round Ø 54 mm rosette with concentric ring groove
+          const ros = new THREE.Mesh(birdieRosGeo, hm); ros.rotation.x = Math.PI / 2; hg.add(ros);
+          // Cylindrical neck curving subtly from rosette center into the back of the overhanging nose
+          const neckCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, .007),
+            new THREE.Vector3(dirX * -.004, -.0005, .025),
+            new THREE.Vector3(dirX * -.013, -.001, .044),
+          ]);
+          const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 20, .0088, 28, false), hm);
+          hg.add(neck);
+          // Inspire Birdie sculpted lever (overhanging rounded nose + S-curve neck + ultra-thin beveled blade)
+          const lev = new THREE.Mesh(dirX > 0 ? birdieLevPos : birdieLevNeg, hm);
+          lev.position.set(0, 0, .045); hg.add(lev);
+          // Matching Ø 54 mm round keyhole escutcheon (bocchetta tonda) 84 mm below rosette with vertical pill slot
+          const esc = new THREE.Mesh(birdieRosGeo, hm); esc.rotation.x = Math.PI / 2; esc.position.y = -.084; hg.add(esc);
+          const slot = new THREE.Mesh(birdieSlotGeo, keySlotMat);
+          slot.position.set(0, -.084, .0084); hg.add(slot);
+          inner.add(hg);
+        } else {
+          const ros = new THREE.Mesh(new THREE.CylinderGeometry(slim ? .021 : .025, slim ? .021 : .025, slim ? .006 : .01, 32), hm);
+          ros.rotation[nX ? 'z' : 'x'] = Math.PI / 2; ros.position.set(wx(fx + sx * .5), hz, wz(fy + sy * .5)); inner.add(ros);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(slim ? .0065 : .009, slim ? .0065 : .009, .05, 16), hm);
+          neck.rotation[nX ? 'z' : 'x'] = Math.PI / 2; neck.position.set(wx(fx + sx * 2.5), hz, wz(fy + sy * 2.5)); inner.add(neck);
+          const lev = slim                                          // slim flat blade, rounded ends
+            ? new THREE.Mesh(new RoundedBoxGeometry(cx !== 0 ? .14 : .009, .011, cx !== 0 ? .009 : .14, 3, .0045), hm)
+            : new THREE.Mesh(new RoundedBoxGeometry(cx !== 0 ? .13 : .018, .018, cx !== 0 ? .018 : .13, 2, .006), hm);
+          lev.position.set(wx(fx + sx * 4.8 - cx * 6.5), hz, wz(fy + sy * 4.8 - cy * 6.5)); inner.add(lev);
+        }
       }
     }
     const a0 = Math.atan2(cy, cx); let da = Math.atan2(oy, ox) - a0;
@@ -2645,6 +2736,381 @@ const loreaChenilleMaps = (() => {
   for (const tx of [map, rough, normal]) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(5.2, 3.2); }
   return { map, rough, normal };
 })();
+// Seamless Roman travertine PBR maps (albedo + normal + roughness) for Woody Fashion Alvar TV unit:
+// warm pale alabaster-sand limestone, undulating horizontal sedimentary strata, milky calcite clouds,
+// and clustered dark-taupe micro-pores with true sunken normal & matte-pit roughness relief.
+const alvarTravMaps = (() => {
+  const N = IS_MOBILE ? 512 : 1024;
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
+  const rc = document.createElement('canvas'); rc.width = rc.height = N; const rg = rc.getContext('2d');
+  let s = 31337; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const k = N / 1024;
+  // Base warm pale Roman travertine tone
+  g.fillStyle = '#ddd2c1'; g.fillRect(0, 0, N, N);
+  hg.fillStyle = '#a8a8a8'; hg.fillRect(0, 0, N, N);
+  rg.fillStyle = '#c2c2c2'; rg.fillRect(0, 0, N, N);
+  // Seamless horizontal sedimentary strata (periodic x waves wrap cleanly at 0 and N)
+  const waveY = (y0, x, a1, p1, a2, p2) => y0 + Math.sin(x / N * Math.PI * 2 + p1) * a1 + Math.sin(x / N * Math.PI * 4 + p2) * a2;
+  const step = N / 64;
+  const drawBand = (ctx, y0, bh, fill, a1, p1, a2, p2) => {
+    ctx.fillStyle = fill;
+    for (const oy of [-N, 0, N]) {
+      ctx.beginPath();
+      for (let x = 0; x <= N; x += step) {
+        const yy = waveY(y0 + oy, x, a1, p1, a2, p2);
+        if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      for (let x = N; x >= 0; x -= step) ctx.lineTo(x, waveY(y0 + oy + bh, x, a1, p1 + .2, a2, p2));
+      ctx.closePath(); ctx.fill();
+    }
+  };
+  const bandY = [];
+  for (let i = 0; i < 44; i++) {
+    const y0 = rnd() * N, bh = (8 + rnd() * 44) * k;
+    const a1 = (2 + rnd() * 7) * k, p1 = rnd() * Math.PI * 2, a2 = (1 + rnd() * 3.5) * k, p2 = rnd() * Math.PI * 2;
+    const pick = rnd();
+    const col = pick < .34 ? `rgba(238,231,220,${.18 + rnd() * .26})`
+      : pick < .68 ? `rgba(196,182,162,${.14 + rnd() * .22})`
+      : `rgba(166,148,124,${.10 + rnd() * .18})`;
+    drawBand(g, y0, bh, col, a1, p1, a2, p2);
+    // Subtle height & sheen variation across calcite vs porous strata
+    drawBand(hg, y0, bh, pick < .34 ? 'rgba(220,220,220,.14)' : 'rgba(120,120,120,.14)', a1, p1, a2, p2);
+    drawBand(rg, y0, bh, pick < .34 ? 'rgba(170,170,170,.22)' : 'rgba(212,212,212,.20)', a1, p1, a2, p2);
+    if (pick >= .62) bandY.push([y0, bh, a1, p1, a2, p2]);
+  }
+  // Soft milky calcite & warm sand mineral clouds (wrapped seamlessly)
+  for (let i = 0; i < 75; i++) {
+    const cx = rnd() * N, cy = rnd() * N, rx = (50 + rnd() * 170) * k, ry = (14 + rnd() * 55) * k;
+    const light = rnd() < .52;
+    const col0 = light ? `rgba(244,239,230,${.12 + rnd() * .16})` : `rgba(174,158,136,${.10 + rnd() * .14})`;
+    const col1 = light ? 'rgba(244,239,230,0)' : 'rgba(174,158,136,0)';
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+      const px = cx + ox, py = cy + oy;
+      if (px + rx < 0 || px - rx > N || py + ry < 0 || py - ry > N) continue;
+      g.save(); g.translate(px, py); g.scale(1, ry / rx);
+      const gr = g.createRadialGradient(0, 0, 2, 0, 0, rx);
+      gr.addColorStop(0, col0); gr.addColorStop(1, col1);
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+  }
+  // Fine mineral veins following the strata
+  for (let i = 0; i < 28; i++) {
+    const y0 = rnd() * N, a1 = (2 + rnd() * 6) * k, p1 = rnd() * Math.PI * 2, a2 = (1 + rnd() * 3) * k, p2 = rnd() * Math.PI * 2;
+    const dark = rnd() < .68;
+    g.strokeStyle = dark ? `rgba(138,120,98,${.14 + rnd() * .20})` : `rgba(246,242,234,${.20 + rnd() * .22})`;
+    g.lineWidth = (.6 + rnd() * 1.8) * k;
+    for (const oy of [-N, 0, N]) {
+      g.beginPath();
+      for (let x = 0; x <= N; x += step) {
+        const yy = waveY(y0 + oy, x, a1, p1, a2, p2) + Math.sin(x / N * Math.PI * 10 + i * 2.7) * 1.1 * k;
+        if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+      }
+      g.stroke();
+    }
+  }
+  // Travertine pores & pitted cavities: clustered along the darker strata + scattered limestone micro-pitting
+  const pore = (px, py, rx, ry, depth) => {
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+      const x = px + ox, y = py + oy;
+      if (x + rx < 0 || x - rx > N || y + ry < 0 || y - ry > N) continue;
+      // Subtle bright mineral rim below deeper pits
+      if (depth > .45) {
+        g.fillStyle = `rgba(242,235,224,${depth * .24})`;
+        g.beginPath(); g.ellipse(x, y + ry * .65, rx * 1.05, ry * .7, 0, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = depth > .55 ? `rgba(104,88,70,${.26 + depth * .36})` : `rgba(138,120,98,${.16 + depth * .28})`;
+      g.beginPath(); g.ellipse(x, y, rx, ry, (rnd() - .5) * .16, 0, Math.PI * 2); g.fill();
+      const hv = Math.max(18, Math.round(168 - depth * 145));
+      hg.fillStyle = `rgba(${hv},${hv},${hv},.85)`;
+      hg.beginPath(); hg.ellipse(x, y, rx * 1.05, ry * 1.05, 0, 0, Math.PI * 2); hg.fill();
+      const rv = Math.min(255, Math.round(210 + depth * 45));
+      rg.fillStyle = `rgba(${rv},${rv},${rv},.9)`;
+      rg.beginPath(); rg.ellipse(x, y, rx * 1.15, ry * 1.15, 0, 0, Math.PI * 2); rg.fill();
+    }
+  };
+  // Clustered elongated horizontal cavities inside porous strata
+  for (const [y0, bh, a1, p1, a2, p2] of bandY) {
+    const count = 24 + (rnd() * 34 | 0);
+    for (let j = 0; j < count; j++) {
+      const x = rnd() * N;
+      const y = (waveY(y0 + rnd() * bh, x, a1, p1, a2, p2) % N + N) % N;
+      pore(x, y, (2.2 + rnd() * 9.5) * k, (.6 + rnd() * 1.9) * k, .32 + rnd() * .65);
+    }
+  }
+  // Scattered pinpoint pores & natural limestone speckle
+  for (let i = 0; i < 1600; i++) {
+    const x = rnd() * N, y = rnd() * N;
+    if (rnd() < .35) pore(x, y, (1.0 + rnd() * 3.8) * k, (.5 + rnd() * 1.3) * k, .18 + rnd() * .52);
+    else {
+      g.fillStyle = rnd() < .55 ? `rgba(126,110,90,${.08 + rnd() * .16})` : `rgba(246,241,232,${.10 + rnd() * .18})`;
+      g.fillRect(x, y, (1 + rnd() * 2.5) * k, (1 + rnd() * 1.6) * k);
+    }
+  }
+  // Subtle micro-grain noise overlaid across the limestone
+  const nf = noiseField(256, 73, 0);
+  const img = g.getImageData(0, 0, N, N), d = img.data;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const n = (nf[((y >> (IS_MOBILE ? 1 : 2)) & 255) * 256 + ((x >> (IS_MOBILE ? 1 : 2)) & 255)] - .5) * 11;
+    const i = (y * N + x) * 4;
+    d[i] = Math.max(0, Math.min(255, d[i] + n));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+  }
+  g.putImageData(img, 0, 0);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const rough = dataTex(rc, map);
+  const normal = reliefTex(hc, map, 1.8, N);
+  return { map, rough, normal };
+})();
+// Seamless deep warm walnut PBR maps (albedo + normal + roughness) for Woody Fashion Gentle TV unit:
+// rich chocolate-espresso walnut with fine silky straight fibers, subtle cathedral waves and pore relief.
+const gentleWalnutMaps = (() => {
+  const N = IS_MOBILE ? 512 : 1024;
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
+  const rc = document.createElement('canvas'); rc.width = rc.height = N; const rg = rc.getContext('2d');
+  let s = 54321; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const k = N / 1024;
+  // Deep warm walnut base
+  g.fillStyle = '#533928'; g.fillRect(0, 0, N, N);
+  hg.fillStyle = '#909090'; hg.fillRect(0, 0, N, N);
+  rg.fillStyle = '#a8a8a8'; rg.fillRect(0, 0, N, N);
+  const step = N / 32;
+  const waveY = (y0, x, a1, p1, a2, p2) => y0 + Math.sin(x / N * Math.PI * 2 + p1) * a1 + Math.sin(x / N * Math.PI * 4 + p2) * a2;
+  // Broad tonal walnut figure bands (seamless wrap in x and y)
+  for (let i = 0; i < 42; i++) {
+    const y0 = rnd() * N, bh = (8 + rnd() * 38) * k;
+    const a1 = (1.5 + rnd() * 5.5) * k, p1 = rnd() * Math.PI * 2, a2 = (.6 + rnd() * 2.5) * k, p2 = rnd() * Math.PI * 2;
+    const warm = rnd() < .46;
+    g.fillStyle = warm ? `rgba(116,83,59,${.14 + rnd() * .20})` : `rgba(44,27,17,${.16 + rnd() * .24})`;
+    for (const oy of [-N, 0, N]) {
+      g.beginPath();
+      for (let x = 0; x <= N; x += step) {
+        const yy = waveY(y0 + oy, x, a1, p1, a2, p2);
+        if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+      }
+      for (let x = N; x >= 0; x -= step) g.lineTo(x, waveY(y0 + oy + bh, x, a1, p1 + .15, a2, p2));
+      g.closePath(); g.fill();
+    }
+  }
+  // Dense silky straight walnut grain fibers + matched height & sheen streaks
+  for (let i = 0; i < 460; i++) {
+    const y0 = rnd() * N, a1 = (.8 + rnd() * 3.8) * k, p1 = rnd() * Math.PI * 2, a2 = (.4 + rnd() * 1.6) * k, p2 = rnd() * Math.PI * 2;
+    const dark = rnd() < .58;
+    const lw = (.5 + rnd() * 1.9) * k;
+    g.strokeStyle = dark ? `rgba(34,20,12,${.14 + rnd() * .26})` : `rgba(134,98,70,${.10 + rnd() * .18})`;
+    g.lineWidth = lw;
+    hg.strokeStyle = dark ? `rgba(60,60,60,${.20 + rnd() * .25})` : `rgba(195,195,195,${.16 + rnd() * .20})`;
+    hg.lineWidth = lw;
+    rg.strokeStyle = dark ? `rgba(210,210,210,${.18 + rnd() * .22})` : `rgba(145,145,145,${.16 + rnd() * .20})`;
+    rg.lineWidth = lw;
+    for (const oy of [-N, 0, N]) {
+      for (const ctx of [g, hg, rg]) {
+        ctx.beginPath();
+        for (let x = 0; x <= N; x += step) {
+          const yy = waveY(y0 + oy, x, a1, p1, a2, p2);
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+  // Fine elongated dark walnut vessel pores
+  for (let i = 0; i < 1800; i++) {
+    const px = rnd() * N, py = rnd() * N, pw = (6 + rnd() * 26) * k, ph = (.6 + rnd() * 1.1) * k;
+    g.fillStyle = `rgba(26,15,9,${.12 + rnd() * .20})`;
+    hg.fillStyle = `rgba(36,36,36,.45)`;
+    for (const ox of [-N, 0, N]) {
+      if (px + ox + pw < 0 || px + ox > N) continue;
+      g.fillRect(px + ox, py, pw, ph);
+      hg.fillRect(px + ox, py, pw, ph);
+    }
+  }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const rough = dataTex(rc, map);
+  const normal = reliefTex(hc, map, 1.4, N);
+  return { map, rough, normal };
+})();
+// Seamless warm natural Sapphire Oak (Rovere Zaffiro / Chêne Saphir) PBR maps (albedo + normal + roughness)
+// for Woody Fashion Sentinel (467NRD1118) & Gentle Rovere Zaffiro (632NRD1138):
+// luminous honey-sand European oak with soft cathedral grain waves, fine natural fibers and small dark pin knots.
+const sapphireOakMaps = (() => {
+  const N = IS_MOBILE ? 512 : 1024;
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
+  const rc = document.createElement('canvas'); rc.width = rc.height = N; const rg = rc.getContext('2d');
+  let s = 77123; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const k = N / 1024;
+  // Luminous warm honey-sand oak base (calibrated to Woody Fashion Chêne Saphir studio photos)
+  g.fillStyle = '#c8ac86'; g.fillRect(0, 0, N, N);
+  hg.fillStyle = '#929292'; hg.fillRect(0, 0, N, N);
+  rg.fillStyle = '#b4b4b4'; rg.fillRect(0, 0, N, N);
+  const step = N / 32;
+  const waveY = (y0, x, a1, p1, a2, p2) => y0 + Math.sin(x / N * Math.PI * 2 + p1) * a1 + Math.sin(x / N * Math.PI * 4 + p2) * a2;
+  // Soft tonal oak plank / cathedral figure bands (seamless wrap in x and y)
+  for (let i = 0; i < 46; i++) {
+    const y0 = rnd() * N, bh = (10 + rnd() * 44) * k;
+    const a1 = (2 + rnd() * 9) * k, p1 = rnd() * Math.PI * 2, a2 = (.8 + rnd() * 3.5) * k, p2 = rnd() * Math.PI * 2;
+    const light = rnd() < .52;
+    g.fillStyle = light ? `rgba(226,204,170,${.14 + rnd() * .18})` : `rgba(156,122,82,${.12 + rnd() * .18})`;
+    for (const oy of [-N, 0, N]) {
+      g.beginPath();
+      for (let x = 0; x <= N; x += step) {
+        const yy = waveY(y0 + oy, x, a1, p1, a2, p2);
+        if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+      }
+      for (let x = N; x >= 0; x -= step) g.lineTo(x, waveY(y0 + oy + bh, x, a1, p1 + .18, a2, p2));
+      g.closePath(); g.fill();
+    }
+  }
+  // Fine European oak fibers + subtle cathedral grain rings with matched micro-relief & sheen
+  for (let i = 0; i < 420; i++) {
+    const y0 = rnd() * N, a1 = (1.2 + rnd() * 6.5) * k, p1 = rnd() * Math.PI * 2, a2 = (.5 + rnd() * 2.4) * k, p2 = rnd() * Math.PI * 2;
+    const dark = rnd() < .56;
+    const lw = (.5 + rnd() * 1.8) * k;
+    g.strokeStyle = dark ? `rgba(128,96,60,${.12 + rnd() * .20})` : `rgba(236,216,184,${.10 + rnd() * .16})`;
+    g.lineWidth = lw;
+    hg.strokeStyle = dark ? `rgba(68,68,68,${.18 + rnd() * .22})` : `rgba(192,192,192,${.14 + rnd() * .18})`;
+    hg.lineWidth = lw;
+    rg.strokeStyle = dark ? `rgba(214,214,214,${.16 + rnd() * .20})` : `rgba(158,158,158,${.14 + rnd() * .18})`;
+    rg.lineWidth = lw;
+    for (const oy of [-N, 0, N]) {
+      for (const ctx of [g, hg, rg]) {
+        ctx.beginPath();
+        for (let x = 0; x <= N; x += step) {
+          const yy = waveY(y0 + oy, x, a1, p1, a2, p2);
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+  // Small authentic dark oak pin knots with soft warm halo (signature of Woody Fashion Rovere Zaffiro)
+  for (let i = 0; i < 9; i++) {
+    const kx = rnd() * N, ky = rnd() * N, rx = (6 + rnd() * 11) * k, ry = (2.8 + rnd() * 4.5) * k;
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+      if (kx + ox < -30 || kx + ox > N + 30 || ky + oy < -30 || ky + oy > N + 30) continue;
+      const cx = kx + ox, cy = ky + oy;
+      g.save(); g.translate(cx, cy); g.scale(rx, ry);
+      const gr = g.createRadialGradient(0, 0, .1, 0, 0, 1.8);
+      gr.addColorStop(0, 'rgba(72,48,26,.65)');
+      gr.addColorStop(.45, 'rgba(118,86,52,.38)');
+      gr.addColorStop(1, 'rgba(156,122,82,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1.8, 0, Math.PI * 2); g.fill();
+      g.restore();
+      hg.save(); hg.translate(cx, cy); hg.scale(rx, ry);
+      hg.fillStyle = 'rgba(42,42,42,.38)'; hg.beginPath(); hg.arc(0, 0, .9, 0, Math.PI * 2); hg.fill();
+      hg.restore();
+    }
+  }
+  // Fine elongated oak vessel pores + subtle pale medullary flecks
+  for (let i = 0; i < 1600; i++) {
+    const px = rnd() * N, py = rnd() * N, pw = (5 + rnd() * 22) * k, ph = (.55 + rnd() * 1.0) * k;
+    const fleck = rnd() < .14;
+    g.fillStyle = fleck ? `rgba(238,220,190,${.12 + rnd() * .14})` : `rgba(112,82,48,${.10 + rnd() * .18})`;
+    hg.fillStyle = fleck ? 'rgba(175,175,175,.25)' : 'rgba(46,46,46,.38)';
+    for (const ox of [-N, 0, N]) {
+      if (px + ox + pw < 0 || px + ox > N) continue;
+      g.fillRect(px + ox, py, pw, ph);
+      hg.fillRect(px + ox, py, pw, ph);
+    }
+  }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const rough = dataTex(rc, map);
+  const normal = reliefTex(hc, map, 1.35, N);
+  return { map, rough, normal };
+})();
+// Seamless warm rustic Atlantic Pine (Pino Atlantico / Pin Atlantique) PBR maps for Woody Fashion Alvar (241NRD1356):
+// golden honey-amber pine with expressive wavy cathedral grain, warm caramel bands and distinct dark pine knots.
+const atlanticPineMaps = (() => {
+  const N = IS_MOBILE ? 512 : 1024;
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
+  const rc = document.createElement('canvas'); rc.width = rc.height = N; const rg = rc.getContext('2d');
+  let s = 91827; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const k = N / 1024;
+  g.fillStyle = '#a37b50'; g.fillRect(0, 0, N, N);
+  hg.fillStyle = '#909090'; hg.fillRect(0, 0, N, N);
+  rg.fillStyle = '#b0b0b0'; rg.fillRect(0, 0, N, N);
+  const step = N / 32;
+  const waveY = (y0, x, a1, p1, a2, p2) => y0 + Math.sin(x / N * Math.PI * 2 + p1) * a1 + Math.sin(x / N * Math.PI * 4 + p2) * a2;
+  // Warm golden-amber & caramel pine figure bands
+  for (let i = 0; i < 48; i++) {
+    const y0 = rnd() * N, bh = (10 + rnd() * 46) * k;
+    const a1 = (3 + rnd() * 14) * k, p1 = rnd() * Math.PI * 2, a2 = (1.2 + rnd() * 5) * k, p2 = rnd() * Math.PI * 2;
+    const warm = rnd() < .5;
+    g.fillStyle = warm ? `rgba(198,158,108,${.15 + rnd() * .20})` : `rgba(116,78,42,${.14 + rnd() * .22})`;
+    for (const oy of [-N, 0, N]) {
+      g.beginPath();
+      for (let x = 0; x <= N; x += step) {
+        const yy = waveY(y0 + oy, x, a1, p1, a2, p2);
+        if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+      }
+      for (let x = N; x >= 0; x -= step) g.lineTo(x, waveY(y0 + oy + bh, x, a1, p1 + .22, a2, p2));
+      g.closePath(); g.fill();
+    }
+  }
+  // Expressive pine cathedral grain lines + matched relief & satin sheen
+  for (let i = 0; i < 400; i++) {
+    const y0 = rnd() * N, a1 = (2 + rnd() * 10) * k, p1 = rnd() * Math.PI * 2, a2 = (.8 + rnd() * 3.8) * k, p2 = rnd() * Math.PI * 2;
+    const dark = rnd() < .60;
+    const lw = (.6 + rnd() * 2.1) * k;
+    g.strokeStyle = dark ? `rgba(88,54,26,${.14 + rnd() * .24})` : `rgba(216,178,128,${.10 + rnd() * .16})`;
+    g.lineWidth = lw;
+    hg.strokeStyle = dark ? `rgba(62,62,62,${.20 + rnd() * .24})` : `rgba(196,196,196,${.14 + rnd() * .18})`;
+    hg.lineWidth = lw;
+    rg.strokeStyle = dark ? `rgba(216,216,216,${.16 + rnd() * .20})` : `rgba(154,154,154,${.14 + rnd() * .18})`;
+    rg.lineWidth = lw;
+    for (const oy of [-N, 0, N]) {
+      for (const ctx of [g, hg, rg]) {
+        ctx.beginPath();
+        for (let x = 0; x <= N; x += step) {
+          const yy = waveY(y0 + oy, x, a1, p1, a2, p2);
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+  // Characteristic rustic Atlantic Pine knots with concentric growth rings
+  for (let i = 0; i < 12; i++) {
+    const kx = rnd() * N, ky = rnd() * N, rx = (9 + rnd() * 15) * k, ry = (4.5 + rnd() * 7) * k;
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+      if (kx + ox < -45 || kx + ox > N + 45 || ky + oy < -45 || ky + oy > N + 45) continue;
+      const cx = kx + ox, cy = ky + oy;
+      g.save(); g.translate(cx, cy); g.scale(rx, ry);
+      const gr = g.createRadialGradient(0, 0, .08, 0, 0, 2.1);
+      gr.addColorStop(0, 'rgba(52,30,14,.82)');
+      gr.addColorStop(.32, 'rgba(84,50,24,.58)');
+      gr.addColorStop(.62, 'rgba(130,88,48,.28)');
+      gr.addColorStop(1, 'rgba(163,123,80,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 2.1, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(72,42,18,.35)'; g.lineWidth = .09;
+      g.beginPath(); g.arc(0, 0, 1.05, 0, Math.PI * 2); g.stroke();
+      g.restore();
+      hg.save(); hg.translate(cx, cy); hg.scale(rx, ry);
+      hg.fillStyle = 'rgba(34,34,34,.48)'; hg.beginPath(); hg.arc(0, 0, .95, 0, Math.PI * 2); hg.fill();
+      hg.restore();
+    }
+  }
+  // Fine rustic wood pores
+  for (let i = 0; i < 1500; i++) {
+    const px = rnd() * N, py = rnd() * N, pw = (6 + rnd() * 24) * k, ph = (.6 + rnd() * 1.1) * k;
+    g.fillStyle = `rgba(74,44,20,${.12 + rnd() * .18})`;
+    hg.fillStyle = 'rgba(42,42,42,.40)';
+    for (const ox of [-N, 0, N]) {
+      if (px + ox + pw < 0 || px + ox > N) continue;
+      g.fillRect(px + ox, py, pw, ph);
+      hg.fillRect(px + ox, py, pw, ph);
+    }
+  }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const rough = dataTex(rc, map);
+  const normal = reliefTex(hc, map, 1.45, N);
+  return { map, rough, normal };
+})();
 const FM = {
   velvet: new THREE.MeshPhysicalMaterial({ color:0x4e5934, roughness:.9, diffuseRoughness:.8, sheen:1, sheenRoughness:.45, sheenColor:0x9aa36c }),
   linen:  new THREE.MeshPhysicalMaterial({ color:0xf3f1ec, roughness:.95, diffuseRoughness:.75 }),
@@ -2670,6 +3136,13 @@ const FM = {
   emperador: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.32, map:emperadorTex() }),
   dynaMarbleA: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.14, clearcoat:.85, clearcoatRoughness:.10, ior:1.52, envMapIntensity:1.15, map:dynaMarbleTex(1) }),
   dynaMarbleB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.14, clearcoat:.85, clearcoatRoughness:.10, ior:1.52, envMapIntensity:1.15, map:dynaMarbleTex(9) }),
+  alvarTrav:   new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, roughnessMap:alvarTravMaps.rough, map:alvarTravMaps.map, normalMap:alvarTravMaps.normal, normalScale:new THREE.Vector2(.46, .46), diffuseRoughness:.48, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }),
+  alvarBack:   new THREE.MeshStandardMaterial({ color:0xd4cbbd, roughness:.88, bumpMap:wovenTex, bumpScale:.25 }),
+  gentleWalnut: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, roughnessMap:gentleWalnutMaps.rough, map:gentleWalnutMaps.map, normalMap:gentleWalnutMaps.normal, normalScale:new THREE.Vector2(.38, .38), diffuseRoughness:.42, clearcoat:.14, clearcoatRoughness:.42, ior:1.48, envMapIntensity:.95 }),
+  gentleDark:  new THREE.MeshStandardMaterial({ color:0x2b1c13, roughness:.78 }),
+  sapphireOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.64, roughnessMap:sapphireOakMaps.rough, map:sapphireOakMaps.map, normalMap:sapphireOakMaps.normal, normalScale:new THREE.Vector2(.36, .36), diffuseRoughness:.46, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }),
+  sapphireGap: new THREE.MeshStandardMaterial({ color:0x6d563c, roughness:.82 }),
+  atlanticPine: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.62, roughnessMap:atlanticPineMaps.rough, map:atlanticPineMaps.map, normalMap:atlanticPineMaps.normal, normalScale:new THREE.Vector2(.40, .40), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.48, ior:1.48, envMapIntensity:.92 }),
   lightOak: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.55, ...wood(lightOakTex()) }),
   tarseleOak: new THREE.MeshPhysicalMaterial({ color:0xdccdb8, roughness:.5, clearcoat:.45, clearcoatRoughness:.22, ...wood(lightOakTex()) }),   // oak veneer, clear lacquer
   morbylangaOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 1), true) }),   // brown-stained oak plank A
@@ -2864,13 +3337,7 @@ const ALEA_COLORS = [
 ];
 const PIPE_SW = 'inset 0 0 0 3px #ebe2d0, inset 0 0 0 4px rgba(0,0,0,.14)';
 const KIVIK_COLORS = [
-  ['cinigliaCrema','Ciniglia beige crema','#e7e2d9'], ['cinigliaGrano','Ciniglia marrone grano','#b9a894'],
-  ['tallmyraFumo','Tallmyra grigio fumo','#7d7a75'], ['tallmyraBeige','Tallmyra beige','#a99c8c'], ['tallmyraBN','Tallmyra bianco-nero','#aca9a4'], ['tallmyraBlu','Tallmyra blu','#3f4c61'],
-  ['tallmyraVerdeC','Tallmyra verde chiaro','#979e8a'], ['tallmyraVerdeS','Tallmyra verde scuro','#404b39'],
-  ['tibbleby','Tibbleby beige-grigio','#9a9387'], ['kelinge','Kelinge grigio-turchese','#54686a'],
-  ['gunnaredBeige','Gunnared beige','#ac9f8c'], ['gunnaredBlu','Gunnared blu','#455265'], ['gunnaredFumo','Gunnared grigio fumo','#73706d'],
-  ['gunnaredRosa','Gunnared marrone chiaro-rosa','#95786b'], ['gunnaredVerde','Gunnared verde chiaro','#8f957f'],
-  ['tresundAntr','Tresund antracite','#404043'], ['tresundBeige','Tresund beige chiaro','#c2b9ac'],
+  ['tallmyraBeige','Tallmyra beige','#a99c8c'],
 ].map(([id, name, hex]) => [id, `${name} · bordini panna`, hex, PIPE_SW]);
 const SOFA_COLORS = [...ALEA_COLORS, ...KIVIK_COLORS];
 const _white = new THREE.Color(0xffffff);
@@ -3257,6 +3724,7 @@ function lampKind(key) {
   const omni = [1, 0, 0, 0];
   switch (key) {
     case atlantaLamp: return { src:mt => mt === opalGlass, I:.03, lobe:omni, reach:7 };
+    case eleonLamp: return { src:mt => mt === eleonGlass, I:.028, lobe:omni, reach:6 };
     case 'atlantaCeil': return { src:mt => mt === atlantaCeilSrc, I:.06, lobe:omni, reach:8, glow:1.4, grab:.35 };
     case bayonaLamp: return { src:mt => mt === bayonaIn, I:.045, lobe:[.03, 1, 1, .45], reach:8, dim:true };
     case 'amora': return { src:mt => mt === bulbMat, I:.028, lobe:omni, reach:8, dim:true };
@@ -3284,6 +3752,41 @@ function lampReg(id, objs, k, list = LAMPS) {
   return L;
 }
 const opalGlass = new THREE.MeshStandardMaterial({ color:0xfbf7ef, roughness:.5, emissive:0xffecc8, emissiveIntensity:.55 });
+// Paulmann Eleon IP44 G9 bathroom wall sconce (SKU 70839 / Leroy Merlin 84688621 — official product photos + schematic):
+// H 20.3 × W 10.5 × D 13.5 cm. Translucent IP44 wall gasket, Ø 10.5 × 1.8 cm mirror-chrome circular backplate with side
+// set screws, horizontal chrome tubular arm with mid-joint ring, Ø 6.8 × 4.8 cm chrome socket cup, and a tall Ø 6.5 × 13.8 cm
+// satin-frosted milk-glass cylindrical shade emitting soft glare-free ambient light.
+const eleonChrome = new THREE.MeshPhysicalMaterial({ color:0xf3f6f9, roughness:.07, metalness:1, clearcoat:.4, clearcoatRoughness:.05, envMapIntensity:1.75 });
+const eleonGasket = new THREE.MeshStandardMaterial({ color:0xe9eceb, roughness:.72, transparent:true, opacity:.85 });
+const eleonGlass  = new THREE.MeshPhysicalMaterial({ color:0xfaf8f3, roughness:.46, diffuseRoughness:.55, sheen:.25, sheenRoughness:.6, sheenColor:0xffffff, clearcoat:.12, clearcoatRoughness:.45, emissive:0xffe6bd, emissiveIntensity:.6 });
+function eleonLamp(x, y, nx, ny, zc) {                      // (x, y) on wall face, (nx, ny) into room, zc = backplate centre height (cm)
+  const g = new THREE.Group();
+  const add = (m, px, py, pz) => { m.position.set(px * S, py * S, pz * S); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  // Translucent IP44 wall gasket ring (Ø 10.6 × 0.3 cm)
+  const gask = add(new THREE.Mesh(new THREE.CylinderGeometry(5.3 * S, 5.3 * S, .3 * S, 48), eleonGasket), 0, 0, .15); gask.rotation.x = Math.PI / 2;
+  // Mirror-polished circular chrome backplate (Ø 10.5 × 1.8 cm with beveled rim)
+  const platePts = [[0,0],[5.25,0],[5.25,1.55],[5.05,1.8],[0,1.8]].map(([r, h]) => new THREE.Vector2(r * S, h * S));
+  const plate = add(new THREE.Mesh(new THREE.LatheGeometry(platePts, 56), eleonChrome), 0, 0, .25); plate.rotation.x = Math.PI / 2;
+  // Tiny side set screws on the backplate perimeter
+  for (const sgn of [-1, 1]) {
+    const sc = add(new THREE.Mesh(new THREE.CylinderGeometry(.22 * S, .22 * S, .25 * S, 14), chrome), sgn * 5.25, 0, 1.0);
+    sc.rotation.z = Math.PI / 2;
+  }
+  // Sculpted transition collar + horizontal chrome tubular arm with mid-joint groove
+  const collarPts = [[1.15,0],[1.15,.35],[.92,.75],[.92,.85]].map(([r, h]) => new THREE.Vector2(r * S, h * S));
+  const collar = add(new THREE.Mesh(new THREE.LatheGeometry(collarPts, 32), eleonChrome), 0, 0, 2.0); collar.rotation.x = Math.PI / 2;
+  const arm1 = add(new THREE.Mesh(new THREE.CylinderGeometry(.88 * S, .92 * S, 2.2 * S, 28), eleonChrome), 0, 0, 3.85); arm1.rotation.x = Math.PI / 2;
+  const seam = add(new THREE.Mesh(new THREE.TorusGeometry(.88 * S, .06 * S, 8, 28), FM.powderBlack), 0, 0, 4.95);
+  const arm2 = add(new THREE.Mesh(new THREE.CylinderGeometry(.88 * S, .88 * S, 2.5 * S, 28), eleonChrome), 0, 0, 6.2); arm2.rotation.x = Math.PI / 2;
+  // Polished chrome cylindrical socket cup (Ø 6.8 × H 4.8 cm, centred at z = 10.1 cm → 13.5 cm total depth)
+  const cupPts = [[0,0],[3.15,0],[3.38,.2],[3.4,.45],[3.4,4.7],[3.28,4.8],[3.1,4.8],[3.1,4.4],[0,4.4]].map(([r, h]) => new THREE.Vector2(r * S, h * S));
+  add(new THREE.Mesh(new THREE.LatheGeometry(cupPts, 56), eleonChrome), 0, -2.2, 10.1);
+  // Tall frosted white satin-opal glass cylinder (Ø 6.5 × H 13.8 cm → total height 20.3 cm from backplate bottom to glass top)
+  const shadePts = [[0,0],[3.02,0],[3.18,.4],[3.25,1.1],[3.25,12.15],[3.18,12.55],[2.98,12.65],[0,12.65]].map(([r, h]) => new THREE.Vector2(r * S, h * S));
+  const shade = add(new THREE.Mesh(new THREE.LatheGeometry(shadePts, 56), eleonGlass), 0, 2.4, 10.1);
+  shade.castShadow = false;
+  g.position.set(wx(x + nx * .1), zc * S, wz(y + ny * .1)); g.rotation.y = Math.atan2(nx, ny); G.furniture.add(g);
+}
 // Maisons du Monde Bayona Pro wall light, gold (catalogue: 165 × 80 × 102 mm; from the photos: 16.5 wide, h 8, 10 out).
 // A band of thin brushed brass bent into a rounded oval (stadium) and open top and bottom, held a little off the wall by
 // a small square brass block; the bulb inside makes the inside of the band glow gold and throws a wide fan of warm light
@@ -3380,16 +3883,11 @@ function livingWallLights(make = bayonaLamp) {   // living room wall sconces at 
 // Headboard against bedroom 1's east wall (x 354), centred between the two doors.
 // Chunky padded headboard and a deep upholstered lift-up storage base with softly rounded edges, chenille cover.
 const BED_COLORS = [
-  ['salvia','Ciniglia verde salvia','#6c765d'], ['biancoSporco','Ciniglia bianco sporco','#e4ddd0'], ['granoBoucle','Bouclé marrone grano','#a2876a'],
+  ['salvia','Ciniglia verde salvia','#6c765d'],
 ];
 // Bedroom 1 — paint for the wall behind the bed only, grouped by palette (screen colours, indicative)
 const BEDWALL_GROUPS = [
-  ['Bianchi e neutri', [['bianco','Bianco · come il resto della casa','#f1eee7'], ['avorio','Avorio','#ebe2d0'], ['sabbia','Sabbia','#dccdb2'],
-    ['cammello','Sabbia scura · cammello','#c4ad8a'], ['greige','Greige','#c9c1b3'], ['tortora','Tortora','#a39687'], ['pietra','Grigio pietra','#b6b5ac']]],
-  ['Verdi', [['salvia','Verde salvia','#a7b09a'], ['oliva','Verde oliva','#80856a'], ['bosco','Verde bosco','#475848']]],
-  ['Blu', [['polvere','Azzurro polvere','#a8b8bd'], ['ardesia','Blu ardesia','#5e7079'], ['notte','Blu notte','#33445a']]],
-  ['Caldi', [['cipria','Rosa cipria','#dcc0b2'], ['terracotta','Terracotta','#b5765a'], ['ocra','Ocra','#c69a52']]],
-  ['Scuri', [['antracite','Grigio antracite','#4b4d4c'], ['cioccolato','Cioccolato','#5b4536']]],
+  ['Bianchi e neutri', [['bianco','Bianco · come il resto della casa','#f1eee7']]],
 ];
 const BEDWALL_COLORS = BEDWALL_GROUPS.flatMap(g => g[1]);
 const pickBedWall = () => BEDWALL_COLORS.find(c => c[0] === CHOICE.bedWall) || BEDWALL_COLORS[0];
@@ -3561,12 +4059,460 @@ function nightstandsGabrielle() {
       soft(px - 1.2, px + 1.2, py - .9, py + .9, 0, .4, FM.powderBlack, .15);
   });
 }
+function tvRadmanso(tvx) {
+  // IKEA RÅDMANSÖ TV bench, walnut effect (product photo + catalogue): 176.4 × 48.2 × h 66.1. Walnut carcass on four
+  // slim round black legs with brass feet and a black mid-beam; front in thirds: a sliding door at each end (small
+  // brass knob near the outer edge) and, in the middle, three drawers set slightly back; deep-blue interior.
+  const x0 = tvx - 88.2, x1 = tvx + 88.2, yb = 860, yf = yb - 48.2, zb = 16.5, zt = 66.1, T = 1.8, W = M.walnutFoil;
+  const blue = M.radBlue;
+  soft(x0, x1, yf, yb - 3, zt - T, zt, W, .25);                                  // top (cable gap at the wall)
+  soft(x0, x0 + T, yf, yb, zb, zt - T, M.walnutFoilV, .2);                       // sides
+  soft(x1 - T, x1, yf, yb, zb, zt - T, M.walnutFoilV, .2);
+  soft(x0 + T, x1 - T, yf, yb, zb, zb + T, W, .2);                               // bottom
+  soft(x0 + T, x1 - T, yf + 4.8, yb - .5, zb + T, zt - T, blue, .1);             // deep-blue interior seen in the gaps
+  const third = (x1 - x0 - 2 * T) / 3, dz0 = zb + T + .3, dz1 = zt - T - .3;
+  soft(x0 + T + .2, x0 + T + third - .2, yf - .1, yf + 1.7, dz0, dz1, M.walnutFoilV, .2);      // left sliding door (front track)
+  soft(x1 - T - third + .2, x1 - T - .2, yf + .1, yf + 1.9, dz0, dz1, M.walnutFoilV, .2);      // right sliding door
+  const c0 = x0 + T + third + 2.6, c1 = x1 - T - third - .3, dh = (dz1 - dz0 - 1.2) / 3;   // three drawers, set back
+  for (let k = 0; k < 3; k++) { const z0 = dz0 + k * (dh + .6); soft(c0, c1, yf + 2.4, yf + 4.2, z0, z0 + dh, W, .2); }
+  for (const [x, y] of [[x0 + T + 4.5, yf - .1], [x1 - T - 4.5, yf + .1]]) {      // small brass knobs
+    const k = new THREE.Mesh(new THREE.CylinderGeometry(.008, .006, .016, 20), goldMat);
+    k.rotation.x = Math.PI / 2; k.position.set(wx(x), (dz0 + dz1) / 2 * S, wz(y - .8)); k.castShadow = true; G.furniture.add(k);
+  }
+  for (const x of [x0 + 6, x1 - 6]) for (const y of [yf + 5, yb - 5]) {          // slim round legs, brass feet
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, (zb - 1.2) * S, 16), FM.powderBlack);
+    leg.position.set(wx(x), (zb + 1.2) / 2 * S, wz(y)); leg.castShadow = true; G.furniture.add(leg);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .012, 16), goldMat);
+    foot.position.set(wx(x), .006, wz(y)); G.furniture.add(foot);
+  }
+  for (const x of [x0 + 6, x1 - 6]) soft(x - 1, x + 1, yf + 5, yb - 5, zb - 3.5, zb, FM.powderBlack, .2);   // end rails
+  soft(x0 + 6, x1 - 6, (yf + yb) / 2 - 1.5, (yf + yb) / 2 + 1.5, zb - 3.5, zb, FM.powderBlack, .2);         // mid-beam
+}
+function tvSentinel(tvx) {
+  // Woody Fashion Sentinel TV stand (SKU 467NRD1118, Nobilitato Rovere Zaffiro — product photos + technical schematic):
+  // 160 × 29.5 × h 42 cm in 18 mm Sapphire Oak melamine. Clean monolithic carcass (h 37 cm) floating on a recessed
+  // 5 cm plinth box; three equal 50.8 cm bays framed by 18 mm panels. Left & right handle-less drop-down flaps with a
+  // 3 cm top finger-pull shadow groove backed by recessed oak stop rails; centre bay with a 13 cm open media niche
+  // (linen back panel + semicircular top cable pass-through) above a 20.5 cm flush drop-down flap.
+  const W = 160, D = 29.5, H = 42.0, PL = 5.0, T = 1.8, gap = .22;
+  const x0 = tvx - W / 2, x1 = tvx + W / 2, yb = 860, yf = yb - D;
+  const zb = PL, zt = H, iz0 = zb + T, iz1 = zt - T;                             // interior clear height 33.4 cm (6.8..40.2)
+  const bayW = (W - 4 * T) / 3;                                                  // 50.93 cm per bay (~50.8 cm nominal)
+  const d10 = x0 + T + bayW, d11 = d10 + T;                                      // left vertical divider
+  const d21 = x1 - T - bayW, d20 = d21 - T;                                      // right vertical divider
+  const sz1 = iz1 - 13.0, sz0 = sz1 - T;                                         // middle shelf top at 27.2 (13.0 cm open niche)
+  const TILE = .84;
+  const panel = (xa, xb, ya, yb_, za, zb_, r = .14, vertical = false, ox = 0, oy = 0) => {
+    const w = (xb - xa) * S, d = (yb_ - ya) * S, h = (zb_ - za) * S;
+    const geo = new RoundedBoxGeometry(w, h, d, 3, Math.min(r * S, w / 2, h / 2, d / 2));
+    const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+      const ax = Math.abs(Nn.getX(i)), ay = Math.abs(Nn.getY(i)), az = Math.abs(Nn.getZ(i));
+      let u, v;
+      if (ay >= ax && ay >= az) { u = px / TILE; v = pz / TILE; }
+      else if (az >= ax)        { u = px / TILE; v = py / TILE; }
+      else                      { u = pz / TILE; v = py / TILE; }
+      if (vertical) { const t = u; u = v; v = t; }
+      UV.setXY(i, u + ox, v + oy);
+    }
+    UV.needsUpdate = true;
+    const m = new THREE.Mesh(geo, FM.sapphireOak);
+    m.position.set(wx((xa + xb) / 2), (za + zb_) / 2 * S, wz((ya + yb_) / 2));
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
+  };
+  // Recessed floating plinth base (5 cm high, inset 6.5 cm from ends and 3.0 cm from front) + subtle floor glides
+  panel(x0 + 6.5, x1 - 6.5, yf + 3.0, yb - 1.5, .25, zb, .10, false, .18, .66);
+  for (const gx of [x0 + 10, tvx, x1 - 10]) {
+    soft(gx - 1.8, gx + 1.8, yf + 3.8, yf + 6.4, 0, .25, FM.powderBlack, .04);
+    soft(gx - 1.8, gx + 1.8, yb - 5.0, yb - 2.4, 0, .25, FM.powderBlack, .04);
+  }
+  // Full-width top & bottom carcass slabs (160 × 29.5 × 1.8 cm, horizontal grain)
+  panel(x0, x1, yf, yb, iz1, zt, .14, false, .00, .00);
+  panel(x0, x1, yf, yb, zb, iz0, .14, false, .42, .58);
+  // Outer side panels (vertical grain) & two inner vertical dividers
+  panel(x0, x0 + T, yf, yb, iz0, iz1, .14, true, .14, .28);
+  panel(x1 - T, x1, yf, yb, iz0, iz1, .14, true, .71, .15);
+  panel(d10, d11, yf, yb, iz0, iz1, .12, true, .33, .47);
+  panel(d20, d21, yf, yb, iz0, iz1, .12, true, .62, .81);
+  // Centre middle shelf (recessed behind the lower flap so the door sits flush)
+  panel(d11, d20, yf + T + .2, yb - 1.1, sz0, sz1, .12, false, .25, .40);
+  // Recessed oak top stop-rails behind the 3 cm finger-pull grooves of the left & right bays
+  panel(x0 + T, d10, yf + 2.6, yf + 2.6 + T, iz1 - 3.6, iz1, .10, false, .11, .73);
+  panel(d21, x1 - T, yf + 2.6, yf + 2.6 + T, iz1 - 3.6, iz1, .10, false, .59, .31);
+  // Woven-linen back panels: solid behind left/right bays; centre back has a real Ø 6.4 cm top semicircular cable cutout
+  soft(x0 + T, d10, yb - 1.1, yb - .3, iz0, iz1, FM.alvarBack, .05);
+  soft(d21, x1 - T, yb - 1.1, yb - .3, iz0, iz1, FM.alvarBack, .05);
+  {
+    const cw = (d20 - d11) * S, ch = (iz1 - iz0) * S, cr = 3.2 * S;
+    const sh = new THREE.Shape();
+    sh.moveTo(-cw / 2, 0); sh.lineTo(cw / 2, 0); sh.lineTo(cw / 2, ch);
+    sh.lineTo(cr, ch); sh.absarc(0, ch, cr, 0, Math.PI, true); sh.lineTo(-cw / 2, ch); sh.closePath();
+    const bg = new THREE.ExtrudeGeometry(sh, { depth:.8 * S, bevelEnabled:false, curveSegments:24 });
+    const bm = new THREE.Mesh(bg, FM.alvarBack);
+    bm.position.set(wx((d11 + d20) / 2), iz0 * S, wz(yb - 1.1));
+    bm.castShadow = bm.receiveShadow = true; G.furniture.add(bm);
+  }
+  // Three inset handle-less drop-down flaps (left & right leave a 3.0 cm top finger-pull shadow groove; centre 20.5 cm tall)
+  panel(x0 + T + gap, d10 - gap, yf + .14, yf + .14 + T, iz0 + gap, iz1 - 3.0, .14, false, .19, .24);   // left flap
+  panel(d21 + gap, x1 - T - gap, yf + .14, yf + .14 + T, iz0 + gap, iz1 - 3.0, .14, false, .67, .69);   // right flap
+  panel(d11 + gap, d20 - gap,    yf + .14, yf + .14 + T, iz0 + gap, iz0 + gap + 20.5, .14, false, .43, .48); // centre lower flap (20.5 cm)
+}
+function tvAlvar(tvx, mat = FM.alvarTrav) {
+  // Woody Fashion Alvar TV stand (SKUs 241NRD1355 Travertino / 241NRD1357 Noce — product photos + technical schematic):
+  // 180 × 35 × h 46 cm in 18 mm melamine. Monolithic architectural carcass raised on a recessed
+  // 6.5 cm dual-rail plinth (inset 9.5 cm from ends) intersected by two full-height, full-depth vertical divider blades
+  // reaching the floor. Left & right 43 cm inset swing doors with angled brushed-brass cylindrical knobs on their upper
+  // inner corners; 86 cm centre bay with a 14 cm pass-through open media shelf above a flush handle-less drop-down flap.
+  const x0 = tvx - 90, x1 = tvx + 90, yb = 860, yf = yb - 35, zb = 6.5, zt = 46.0, T = 1.8, gap = .22;
+  const ld0 = x0 + T + 43.4, ld1 = ld0 + T;                                      // left vertical divider (45.2..47.0 from x0)
+  const rd1 = x1 - T - 43.4, rd0 = rd1 - T;                                      // right vertical divider (86.0 cm clear center bay)
+  const sz1 = zt - T - 14.0, sz0 = sz1 - T;                                      // middle shelf top at 30.2 (14.0 cm open niche)
+  const px0 = x0 + 9.5, px1 = x1 - 9.5;                                          // plinth inset 9.5 cm from each outer end
+  const TILE = .88;                                                              // 88 cm per slab repeat
+  const panel = (xa, xb, ya, yb_, za, zb_, r = .16, vertical = false, ox = 0, oy = 0) => {
+    const w = (xb - xa) * S, d = (yb_ - ya) * S, h = (zb_ - za) * S;
+    const geo = new RoundedBoxGeometry(w, h, d, 3, Math.min(r * S, w / 2, h / 2, d / 2));
+    const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+      const ax = Math.abs(Nn.getX(i)), ay = Math.abs(Nn.getY(i)), az = Math.abs(Nn.getZ(i));
+      let u, v;
+      if (ay >= ax && ay >= az) { u = px / TILE; v = pz / TILE; }
+      else if (az >= ax)        { u = px / TILE; v = py / TILE; }
+      else                      { u = pz / TILE; v = py / TILE; }
+      if (vertical) { const t = u; u = v; v = t; }
+      UV.setXY(i, u + ox, v + oy);
+    }
+    UV.needsUpdate = true;
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(wx((xa + xb) / 2), (za + zb_) / 2 * S, wz((ya + yb_) / 2));
+    m.castShadow = m.receiveShadow = true;
+    G.furniture.add(m); return m;
+  };
+  // Top slab (full 180 × 35, horizontal travertine strata)
+  panel(x0, x1, yf, yb, zt - T, zt, .16, false, .00, .00);
+  // Outer side panels (vertical travertine strata, z 6.5..44.2)
+  panel(x0, x0 + T, yf, yb, zb, zt - T, .16, true, .14, .36);
+  panel(x1 - T, x1, yf, yb, zb, zt - T, .16, true, .63, .19);
+  // Two signature full-height inner vertical dividers extending cleanly down to the floor
+  panel(ld0, ld1, yf, yb, .25, zt - T, .16, true, .29, .08);
+  panel(rd0, rd1, yf, yb, .25, zt - T, .16, true, .76, .43);
+  // Recessed bottom carcass panels (set back by door thickness T so doors close flush)
+  panel(x0 + T, ld0, yf + T, yb, zb, zb + T, .12, false, .15, .62);
+  panel(ld1, rd0, yf + T, yb, zb, zb + T, .12, false, .41, .24);
+  panel(rd1, x1 - T, yf + T, yb, zb, zb + T, .12, false, .68, .78);
+  // Centre open-niche shelf (recessed by T so the closed drop-down flap sits flush with its front)
+  panel(ld1, rd0, yf + T, yb, sz0, sz1, .14, false, .22, .51);
+  // Recessed woven-linen back panels in the three closed compartments only (upper niche stays open to the wall)
+  soft(x0 + T, ld0, yb - 1.1, yb - .3, zb + T, zt - T, FM.alvarBack, .05);
+  soft(rd1, x1 - T, yb - 1.1, yb - .3, zb + T, zt - T, FM.alvarBack, .05);
+  soft(ld1, rd0, yb - 1.1, yb - .3, zb + T, sz0, FM.alvarBack, .05);
+  // Recessed dual-rail plinth base (6.5 cm clearance, set back 5.5 cm from front & rear edges)
+  for (const [ya, yb_, o0, o1, o2] of [
+    [yf + 5.5, yf + 5.5 + T, .09, .47, .83],
+    [yb - 5.5 - T, yb - 5.5, .31, .55, .19],
+  ]) {
+    panel(px0, ld0, ya, yb_, .25, zb, .12, false, o0, .81);
+    panel(ld1, rd0, ya, yb_, .25, zb, .12, false, o1, .64);
+    panel(rd1, px1, ya, yb_, .25, zb, .12, false, o2, .29);
+  }
+  // Thin dark rubber floor glides under the vertical divider blades and plinth ends
+  for (const [xa, xb] of [[ld0 + .2, ld1 - .2], [rd0 + .2, rd1 - .2]]) {
+    soft(xa, xb, yf + 2, yf + 6, 0, .25, FM.powderBlack, .05);
+    soft(xa, xb, yb - 6, yb - 2, 0, .25, FM.powderBlack, .05);
+  }
+  for (const x of [px0 + 2.5, px1 - 2.5]) {
+    soft(x - 1.5, x + 1.5, yf + 5.6, yf + 5.6 + T - .2, 0, .25, FM.powderBlack, .05);
+    soft(x - 1.5, x + 1.5, yb - 5.6 - T + .2, yb - 5.6, 0, .25, FM.powderBlack, .05);
+  }
+  // Three flush inset front doors with crisp 2.2 mm architectural shadow reveals
+  panel(x0 + T + gap, ld0 - gap, yf + .06, yf + T, zb + .05, zt - T - gap, .16, false, .18, .27);     // left swing door
+  panel(rd1 + gap, x1 - T - gap, yf + .06, yf + T, zb + .05, zt - T - gap, .16, false, .66, .73);     // right swing door
+  panel(ld1 + gap, rd0 - gap, yf + .06, yf + T, zb + .05, sz1 - .06, .16, false, .42, .44);           // centre handle-less flap
+  // Two brushed-brass cylindrical knobs with diagonally sliced bevel faces (upper inner corners of the side doors)
+  const knobGeo = (() => {
+    const g = new THREE.CylinderGeometry(.72 * S, .72 * S, 1.85 * S, 28, 1);
+    const P = g.attributes.position, half = 1.85 * S / 2;
+    for (let i = 0; i < P.count; i++) {
+      if (P.getY(i) > half * .5) P.setY(i, P.getY(i) - P.getZ(i) * .52);         // ~28° diagonal slice facing upward to catch room light
+    }
+    g.computeVertexNormals(); return g;
+  })();
+  const washerGeo = new THREE.CylinderGeometry(.82 * S, .82 * S, .12 * S, 24);
+  const kz = zt - T - 4.4;
+  for (const [kx, sgn] of [[ld0 - 4.4, -1], [rd1 + 4.4, 1]]) {
+    const w = new THREE.Mesh(washerGeo, brassBrushed);
+    w.rotation.x = Math.PI / 2; w.position.set(wx(kx), kz * S, wz(yf)); w.castShadow = true; G.furniture.add(w);
+    const k = new THREE.Mesh(knobGeo, brassBrushed);
+    k.rotation.x = -Math.PI / 2; k.rotateY(sgn * .38);                           // perpendicular to door, angled bevel tilted upward & outward
+    k.position.set(wx(kx), kz * S, wz(yf - .92)); k.castShadow = true; G.furniture.add(k);
+  }
+}
+function tvGentle(tvx, mat = FM.gentleWalnut, gapMat = FM.gentleDark) {
+  // Woody Fashion Gentle TV stand (SKUs 632NRD1137 Noce / 632NRD1138 Rovere Zaffiro — product photos + schematic):
+  // 180 × 40 × h 47.5 cm in 18 mm wood-effect melamine on five 15 cm × Ø 25 mm matte-black iron legs (four outer +
+  // central support leg). Full stadium/racetrack top & bottom slabs (R = 20 cm semicircular ends) overhanging by 1.3 cm
+  // around curved vertical-slat tambour sliding doors at both ends; two 47.8 × 28.4 cm flat horizontal-grain swing
+  // doors in the centre flanked by 1.8 cm stiles; four matte-black cylindrical knobs centred vertically.
+  const W = 180, D = 40, R = D / 2, H = 47.5, LH = 15.0, T = 1.8, LIP = 1.3;
+  const x0 = tvx - W / 2, x1 = tvx + W / 2, yb = 860, yf = yb - D, cy = (yf + yb) / 2;
+  const zb = LH, zt = H, iz0 = zb + T, iz1 = zt - T;                              // interior clear height 28.9 cm (16.8..45.7)
+  const midZ = (iz0 + iz1) / 2, straightHalf = W / 2 - R;                         // 70 cm straight half-span from tvx to end arc centres
+  const TILE = .82;                                                               // 82 cm per walnut texture repeat
+  // Helper: apply world-scale triplanar UVs to any BufferGeometry
+  const mapWoodUV = (geo, vertical = false, ox = 0, oy = 0) => {
+    const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+      const ax = Math.abs(Nn.getX(i)), ay = Math.abs(Nn.getY(i)), az = Math.abs(Nn.getZ(i));
+      let u, v;
+      if (ay >= ax && ay >= az) { u = px / TILE; v = pz / TILE; }
+      else if (az >= ax)        { u = px / TILE; v = py / TILE; }
+      else                      { u = pz / TILE; v = py / TILE; }
+      if (vertical) { const t = u; u = v; v = t; }
+      UV.setXY(i, u + ox, v + oy);
+    }
+    UV.needsUpdate = true;
+  };
+  // Stadium/capsule shape helper in local XZ plane (centred at tvx, cy)
+  const stadiumShape = (halfStraight, rad) => {
+    const sh = new THREE.Shape(), hs = halfStraight * S, rr = rad * S;
+    sh.absarc(hs, 0, rr, -Math.PI / 2, Math.PI / 2, false);
+    sh.absarc(-hs, 0, rr, Math.PI / 2, Math.PI * 1.5, false);
+    sh.closePath(); return sh;
+  };
+  const addStadium = (halfStraight, rad, za, zb_, mat, bevel = .15, ox = 0, oy = 0) => {
+    const bv = bevel * S, depth = Math.max(.002, (zb_ - za) * S - bv * 2);
+    const geo = new THREE.ExtrudeGeometry(stadiumShape(halfStraight, rad), {
+      depth, bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 40,
+    });
+    geo.rotateX(-Math.PI / 2);
+    mapWoodUV(geo, false, ox, oy);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(wx(tvx), za * S + bv, wz(cy));
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
+  };
+  const boxPanel = (xa, xb, ya, yb_, za, zb_, r = .16, vertical = false, ox = 0, oy = 0) => {
+    const w = (xb - xa) * S, d = (yb_ - ya) * S, h = (zb_ - za) * S;
+    const geo = new RoundedBoxGeometry(w, h, d, 3, Math.min(r * S, w / 2, h / 2, d / 2));
+    mapWoodUV(geo, vertical, ox, oy);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(wx((xa + xb) / 2), (za + zb_) / 2 * S, wz((ya + yb_) / 2));
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
+  };
+  // Top & bottom overhanging stadium slabs (180 × 40, R = 20 cm ends)
+  addStadium(straightHalf, R, zt - T, zt, mat, .14, .00, .00);
+  addStadium(straightHalf, R, zb, zb + T, mat, .14, .37, .62);
+  // Recessed inner core (stadium inset by LIP + 1.0 cm) so every tambour flute & door reveal casts crisp shadow
+  addStadium(straightHalf, R - LIP - 1.0, iz0 + .1, iz1 - .1, gapMat, 0, 0, 0);
+  // Two vertical walnut stiles flanking the centre doors (1.8 cm thick, inset LIP from front edge)
+  const doorW = 47.8, gap = .22, centerHalf = doorW + gap * 1.5;                  // 48.13 cm from tvx to inner face of stiles
+  const stileL0 = tvx - centerHalf - T, stileL1 = tvx - centerHalf;
+  const stileR0 = tvx + centerHalf,     stileR1 = tvx + centerHalf + T;
+  boxPanel(stileL0, stileL1, yf + LIP, yb - LIP, iz0, iz1, .14, true, .18, .22);
+  boxPanel(stileR0, stileR1, yf + LIP, yb - LIP, iz0, iz1, .14, true, .64, .51);
+  // Two flat horizontal-grain centre swing doors (47.8 × 28.4 cm, inset LIP from front edge)
+  const dH = 28.4, dz0 = midZ - dH / 2, dz1 = midZ + dH / 2;
+  boxPanel(stileL1 + gap, tvx - gap / 2, yf + LIP + .05, yf + LIP + T, dz0, dz1, .16, false, .12, .31);
+  boxPanel(tvx + gap / 2, stileR0 - gap, yf + LIP + .05, yf + LIP + T, dz0, dz1, .16, false, .57, .74);
+  // Real 3D vertical tambour slats wrapping cleanly along both straight-front end bays and around the R = 18.7 cm semicircular ends
+  const rTrack = R - LIP - .45;                                                   // slat centreline radius (outer face at R - LIP)
+  const slatW = 1.78, slatD = .92, slatH = iz1 - iz0 - .14;
+  const slatGeo = new RoundedBoxGeometry(slatW * S, slatH * S, slatD * S, 2, .12 * S);
+  mapWoodUV(slatGeo, true, .25, .15);
+  const addSlat = (px, py, rotY) => {
+    const m = new THREE.Mesh(slatGeo, mat);
+    m.position.set(wx(px), midZ * S, wz(py));
+    m.rotation.y = rotY;
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m);
+  };
+  const pitch = 1.96;                                                             // ~1.8 mm shadow flute between adjacent 1.78 cm slats
+  const arcX = straightHalf;                                                      // distance from tvx to semicircle centre (70 cm)
+  const straightEndSpan = (arcX - (centerHalf + T)) - .2;                         // ~19.9 cm straight run from stile to tangent of curve
+  const nStraight = Math.max(1, Math.round(straightEndSpan / pitch));
+  const arcLen = Math.PI * rTrack;                                                // full 180° semicircular wrap around each end
+  const nArc = Math.round(arcLen / pitch);
+  for (const sgn of [-1, 1]) {
+    const cxArc = tvx + sgn * arcX;
+    // Straight front tambour slats (between stile and arc tangent)
+    for (let i = 0; i < nStraight; i++) {
+      const t = (i + .5) / nStraight;
+      const sx = tvx + sgn * (centerHalf + T + .2 + t * straightEndSpan);
+      addSlat(sx, cy - rTrack, 0);
+      addSlat(sx, cy + rTrack, 0);                                                // rear tambour track wrap
+    }
+    // Semicircular end tambour slats (0..π from front tangent around the outer curve to rear tangent)
+    for (let i = 0; i < nArc; i++) {
+      const a = (i + .5) / nArc * Math.PI;                                        // 0 = front (-y), π/2 = outer tip (±x), π = rear (+y)
+      const sx = cxArc + sgn * Math.sin(a) * rTrack;
+      const sy = cy - Math.cos(a) * rTrack;
+      addSlat(sx, sy, -sgn * a);
+    }
+  }
+  // Four matte-black cylindrical knobs with subtle pinched stems, centred vertically on the doors
+  const knobHead = new THREE.CylinderGeometry(.88 * S, .85 * S, 1.35 * S, 24);
+  const knobStem = new THREE.CylinderGeometry(.48 * S, .58 * S, .85 * S, 20);
+  const knobY = yf + LIP;
+  for (const kx of [stileL0 - 2.6, tvx - 3.6, tvx + 3.6, stileR1 + 2.6]) {
+    const st = new THREE.Mesh(knobStem, FM.powderBlack);
+    st.rotation.x = Math.PI / 2; st.position.set(wx(kx), midZ * S, wz(knobY - .42)); st.castShadow = true; G.furniture.add(st);
+    const hd = new THREE.Mesh(knobHead, FM.powderBlack);
+    hd.rotation.x = Math.PI / 2; hd.position.set(wx(kx), midZ * S, wz(knobY - 1.45)); hd.castShadow = true; G.furniture.add(hd);
+  }
+  // Five slim matte-black iron legs (Ø 25 mm, h 15 cm: 4 outer legs under the ends + 1 central support leg)
+  const legGeo = new THREE.CylinderGeometry(1.25 * S, 1.25 * S, (LH - .3) * S, 20);
+  const padGeo = new THREE.CylinderGeometry(1.18 * S, 1.18 * S, .3 * S, 20);
+  const flgGeo = new THREE.CylinderGeometry(2.6 * S, 2.6 * S, .3 * S, 20);
+  const legPos = [
+    [x0 + 21, yf + 6.5], [x0 + 21, yb - 6.5],
+    [x1 - 21, yf + 6.5], [x1 - 21, yb - 6.5],
+    [tvx, cy - 3],                                                                // fifth central support leg
+  ];
+  for (const [lx, ly] of legPos) {
+    const lg = new THREE.Mesh(legGeo, FM.powderBlack);
+    lg.position.set(wx(lx), (.3 + (LH - .3) / 2) * S, wz(ly)); lg.castShadow = lg.receiveShadow = true; G.furniture.add(lg);
+    const pd = new THREE.Mesh(padGeo, FM.powderBlack);
+    pd.position.set(wx(lx), .15 * S, wz(ly)); G.furniture.add(pd);
+    const fl = new THREE.Mesh(flgGeo, FM.powderBlack);
+    fl.position.set(wx(lx), (LH - .15) * S, wz(ly)); G.furniture.add(fl);
+  }
+}
+function tvNoble(tvx, mat = FM.gentleWalnut, gapMat = FM.gentleDark) {
+  // Woody Fashion Noble sideboard / console (SKUs 632NRD1135 Noce / 632NRD1136 Rovere Zaffiro — photos + schematic):
+  // 180 × 40 × h 80 cm in 18 mm wood-effect melamine on five 15 cm × Ø 25 mm matte-black iron legs (4 outer + central).
+  // Full stadium/racetrack overhanging top & bottom slabs (R = 20 cm ends, 1.3 cm lip) framing curved vertical-slat
+  // fluted ends; four 33.5 × 60.8 cm vertical-grain swing doors arranged in two pairs across the flat front, each pair
+  // fitted with two matte-black cylindrical knobs centred vertically.
+  const W = 180, D = 40, R = D / 2, H = 80.0, LH = 15.0, T = 1.8, LIP = 1.3;
+  const x0 = tvx - W / 2, x1 = tvx + W / 2, yb = 860, yf = yb - D, cy = (yf + yb) / 2;
+  const zb = LH, zt = H, iz0 = zb + T, iz1 = zt - T;                              // interior clear height 61.4 cm (16.8..78.2)
+  const midZ = (iz0 + iz1) / 2, straightHalf = W / 2 - R;                         // 70 cm straight half-span
+  const TILE = .82;
+  const mapWoodUV = (geo, vertical = false, ox = 0, oy = 0) => {
+    const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+      const ax = Math.abs(Nn.getX(i)), ay = Math.abs(Nn.getY(i)), az = Math.abs(Nn.getZ(i));
+      let u, v;
+      if (ay >= ax && ay >= az) { u = px / TILE; v = pz / TILE; }
+      else if (az >= ax)        { u = px / TILE; v = py / TILE; }
+      else                      { u = pz / TILE; v = py / TILE; }
+      if (vertical) { const t = u; u = v; v = t; }
+      UV.setXY(i, u + ox, v + oy);
+    }
+    UV.needsUpdate = true;
+  };
+  const stadiumShape = (halfStraight, rad) => {
+    const sh = new THREE.Shape(), hs = halfStraight * S, rr = rad * S;
+    sh.absarc(hs, 0, rr, -Math.PI / 2, Math.PI / 2, false);
+    sh.absarc(-hs, 0, rr, Math.PI / 2, Math.PI * 1.5, false);
+    sh.closePath(); return sh;
+  };
+  const addStadium = (halfStraight, rad, za, zb_, mMat, bevel = .14, ox = 0, oy = 0) => {
+    const bv = bevel * S, depth = Math.max(.002, (zb_ - za) * S - bv * 2);
+    const geo = new THREE.ExtrudeGeometry(stadiumShape(halfStraight, rad), {
+      depth, bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 40,
+    });
+    geo.rotateX(-Math.PI / 2);
+    mapWoodUV(geo, false, ox, oy);
+    const m = new THREE.Mesh(geo, mMat);
+    m.position.set(wx(tvx), za * S + bv, wz(cy));
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
+  };
+  const boxPanel = (xa, xb, ya, yb_, za, zb_, r = .16, vertical = true, ox = 0, oy = 0) => {
+    const w = (xb - xa) * S, d = (yb_ - ya) * S, h = (zb_ - za) * S;
+    const geo = new RoundedBoxGeometry(w, h, d, 3, Math.min(r * S, w / 2, h / 2, d / 2));
+    mapWoodUV(geo, vertical, ox, oy);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(wx((xa + xb) / 2), (za + zb_) / 2 * S, wz((ya + yb_) / 2));
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
+  };
+  // Top & bottom overhanging stadium slabs (180 × 40, R = 20 cm ends, horizontal grain on top)
+  addStadium(straightHalf, R, zt - T, zt, mat, .14, .00, .00);
+  addStadium(straightHalf, R, zb, zb + T, mat, .14, .37, .62);
+  // Recessed inner core so every vertical flute & door reveal casts crisp shadow
+  addStadium(straightHalf, R - LIP - 1.0, iz0 + .1, iz1 - .1, gapMat, 0, 0, 0);
+  // Four vertical-grain swing doors (exact 33.5 × 60.8 cm each, arranged in two clean pairs across the front)
+  const doorW = 33.5, dH = 60.8, gap = .22;
+  const dz0 = midZ - dH / 2, dz1 = midZ + dH / 2;
+  const totalDoorsW = 4 * doorW + 3 * gap;                                        // 134.66 cm across the 4 doors
+  const doorsX0 = tvx - totalDoorsW / 2;
+  const uvOffs = [[.09, .18], [.37, .61], [.64, .29], [.83, .74]];
+  for (let i = 0; i < 4; i++) {
+    const xa = doorsX0 + i * (doorW + gap), xb = xa + doorW;
+    boxPanel(xa, xb, yf + LIP + .05, yf + LIP + T, dz0, dz1, .16, true, uvOffs[i][0], uvOffs[i][1]);
+  }
+  // Real 3D vertical fluted slats flanking the doors and wrapping seamlessly around both R = 18.7 cm semicircular ends
+  const rTrack = R - LIP - .45;
+  const slatW = 1.78, slatD = .92, slatH = iz1 - iz0 - .14;
+  const slatGeo = new RoundedBoxGeometry(slatW * S, slatH * S, slatD * S, 2, .12 * S);
+  mapWoodUV(slatGeo, true, .25, .15);
+  const addSlat = (px, py, rotY) => {
+    const m = new THREE.Mesh(slatGeo, mat);
+    m.position.set(wx(px), midZ * S, wz(py));
+    m.rotation.y = rotY;
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m);
+  };
+  const pitch = 1.96;
+  const straightEndStart = totalDoorsW / 2 + gap;                                 // 67.55 cm from tvx
+  const straightEndSpan = Math.max(0, straightHalf - straightEndStart);           // ~2.45 cm straight run into the curve
+  const nStraight = Math.max(1, Math.round(straightEndSpan / pitch));
+  const nArc = Math.round(Math.PI * rTrack / pitch);
+  for (const sgn of [-1, 1]) {
+    const cxArc = tvx + sgn * straightHalf;
+    for (let i = 0; i < nStraight; i++) {
+      const t = (i + .5) / nStraight;
+      const sx = tvx + sgn * (straightEndStart + t * straightEndSpan);
+      addSlat(sx, cy - rTrack, 0);
+      addSlat(sx, cy + rTrack, 0);
+    }
+    for (let i = 0; i < nArc; i++) {
+      const a = (i + .5) / nArc * Math.PI;
+      addSlat(cxArc + sgn * Math.sin(a) * rTrack, cy - Math.cos(a) * rTrack, -sgn * a);
+    }
+  }
+  // Four matte-black cylindrical knobs (one pair centred on doors 1–2, one pair centred on doors 3–4)
+  const knobHead = new THREE.CylinderGeometry(.88 * S, .85 * S, 1.35 * S, 24);
+  const knobStem = new THREE.CylinderGeometry(.48 * S, .58 * S, .85 * S, 20);
+  const knobY = yf + LIP;
+  const pairL = doorsX0 + doorW + gap / 2, pairR = doorsX0 + 3 * doorW + 2.5 * gap;
+  for (const kx of [pairL - 3.2, pairL + 3.2, pairR - 3.2, pairR + 3.2]) {
+    const st = new THREE.Mesh(knobStem, FM.powderBlack);
+    st.rotation.x = Math.PI / 2; st.position.set(wx(kx), midZ * S, wz(knobY - .42)); st.castShadow = true; G.furniture.add(st);
+    const hd = new THREE.Mesh(knobHead, FM.powderBlack);
+    hd.rotation.x = Math.PI / 2; hd.position.set(wx(kx), midZ * S, wz(knobY - 1.45)); hd.castShadow = true; G.furniture.add(hd);
+  }
+  // Five slim matte-black iron legs (Ø 25 mm, h 15 cm: 4 outer + 1 central support leg)
+  const legGeo = new THREE.CylinderGeometry(1.25 * S, 1.25 * S, (LH - .3) * S, 20);
+  const padGeo = new THREE.CylinderGeometry(1.18 * S, 1.18 * S, .3 * S, 20);
+  const flgGeo = new THREE.CylinderGeometry(2.6 * S, 2.6 * S, .3 * S, 20);
+  for (const [lx, ly] of [[x0 + 21, yf + 6.5], [x0 + 21, yb - 6.5], [x1 - 21, yf + 6.5], [x1 - 21, yb - 6.5], [tvx, cy - 3]]) {
+    const lg = new THREE.Mesh(legGeo, FM.powderBlack);
+    lg.position.set(wx(lx), (.3 + (LH - .3) / 2) * S, wz(ly)); lg.castShadow = lg.receiveShadow = true; G.furniture.add(lg);
+    const pd = new THREE.Mesh(padGeo, FM.powderBlack);
+    pd.position.set(wx(lx), .15 * S, wz(ly)); G.furniture.add(pd);
+    const fl = new THREE.Mesh(flgGeo, FM.powderBlack);
+    fl.position.set(wx(lx), (LH - .15) * S, wz(ly)); G.furniture.add(fl);
+  }
+}
 const CATALOG = {
   sofa:   { label:'Divano', options:[
     { id:'kivik',   name:'IKEA KIVIK · 3 posti · 228 × 95 × h 83',      build:sofaKivik,   colors:KIVIK_COLORS },
   ]},
+  tvStand: { label:'Mobile TV', options:[
+    { id:'sentinelOak', name:'Woody Fashion Sentinel · Mobile Porta TV Nobilitato Rovere Zaffiro · 160 × 29,5 × h 42', build:tvSentinel },
+    { id:'alvar',       name:'Woody Fashion Alvar · Mobile TV Melaminico Travertino · 180 × 35 × h 46',              build:tvx => tvAlvar(tvx, FM.alvarTrav) },
+    { id:'alvarPine',   name:'Woody Fashion Alvar · Mobile TV Nobilitato Pino Atlantico · 180 × 35 × h 46',          build:tvx => tvAlvar(tvx, FM.atlanticPine) },
+    { id:'alvarWalnut', name:'Woody Fashion Alvar · Mobile TV Nobilitato Noce · 180 × 35 × h 46',                    build:tvx => tvAlvar(tvx, FM.gentleWalnut) },
+    { id:'gentle',      name:'Woody Fashion Gentle · Mobile TV Nobilitato Noce · 180 × 40 × h 47,5',                 build:tvx => tvGentle(tvx, FM.gentleWalnut, FM.gentleDark) },
+    { id:'gentleOak',   name:'Woody Fashion Gentle · Mobile TV Nobilitato Rovere Zaffiro · 180 × 40 × h 47,5',       build:tvx => tvGentle(tvx, FM.sapphireOak, FM.sapphireGap) },
+    { id:'nobleWalnut', name:'Woody Fashion Noble · Consolle Nobilitato Noce · 180 × 40 × h 80',                     build:tvx => tvNoble(tvx, FM.gentleWalnut, FM.gentleDark) },
+    { id:'nobleOak',    name:'Woody Fashion Noble · Consolle Nobilitato Rovere Zaffiro · 180 × 40 × h 80',           build:tvx => tvNoble(tvx, FM.sapphireOak, FM.sapphireGap) },
+    { id:'none',        name:'Nessuno',                                                                               build:() => {} },
+  ]},
   coffee: { label:'Tavolino', options:[
-    { id:'dolvenPouf', name:'Dolven · Kave Home · Ø 60 + pouf beige', build:coffeeDolvenPouf },
+    { id:'none', name:'Nessuno', build:() => {} },
   ]},
   dining: { label:'Tavolo', options:[
     { id:'tarsele150', name:'IKEA TARSELE · chiuso 150 × 80 · 4 sedie', build:() => diningTarsele(false) },
@@ -3587,8 +4533,6 @@ const CATALOG = {
     { id:'none',      name:'Nessuno',                                                   build:() => {} },
   ]},
   wardrobe: { label:'Armadio camera 1', options:[
-    { id:'tyssedal', name:'IKEA PAX TYSSEDAL · grigio-beige · 350 × 60 × h 236', build:() => {} },
-    { id:'bergsbo',  name:'IKEA PAX BERGSBO · bianco · 350 × 60 × h 236',        build:() => {} },
     { id:'forsand',  name:'IKEA PAX FORSAND · bianco liscio · 350 × 60 × h 236', build:() => {} },
   ]},
   chairs: { label:'Sedie', options:[
@@ -3604,19 +4548,18 @@ const CATALOG = {
 function placeChairs(seats, off, draw) {
   for (const [x, edge, side] of seats || []) draw(x, edge + side * off, side < 0 ? Math.PI : 0, side);
 }
-const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraFumo', coffee:'dolvenPouf', rugColor:'orig', dining:'tarsele150', chairs:'jolie', chairColor:'jolieCrema', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'sabbia', nightstands:'gabrielle', wardrobe:'tyssedal' };
+const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraBeige', tvStand:'alvar', coffee:'none', rugColor:'orig', dining:'tarsele150', chairs:'jolie', chairColor:'jolieCrema', mirrorHandle:'gold', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'bianco', nightstands:'gabrielle', wardrobe:'forsand' };
 const CHOICE = { ...DEFAULT_CHOICE };
 // restore the last selection on this device; any missing or no-longer-valid value falls back to the default
 try {
   const saved = JSON.parse(localStorage.getItem('casa-arredi') || '{}');
   for (const k of Object.keys(DEFAULT_CHOICE)) {
-    const ok = k === 'sofaColor' ? SOFA_COLORS.some(c => c[0] === saved[k]) : k === 'rugColor' ? RUG_COLORS.some(c => c[0] === saved[k]) : k === 'gres' ? GRES.some(g => g.id === saved[k]) : k === 'sink' ? SINK_FINISHES.some(c => c[0] === saved[k]) : k === 'tap' ? TAP_FINISHES.some(c => c[0] === saved[k]) : k === 'bedColor' ? BED_COLORS.some(c => c[0] === saved[k]) : k === 'chairColor' ? [...JOLIE_COLORS, ...JOLIE_DARK_COLORS].some(c => c[0] === saved[k]) : k === 'bedWall' ? BEDWALL_COLORS.some(c => c[0] === saved[k]) : CATALOG[k]?.options.some(o => o.id === saved[k]);
+    const ok = k === 'sofaColor' ? SOFA_COLORS.some(c => c[0] === saved[k]) : k === 'rugColor' ? RUG_COLORS.some(c => c[0] === saved[k]) : k === 'mirrorHandle' ? MIRROR_HANDLE_COLORS.some(c => c[0] === saved[k]) : k === 'gres' ? GRES.some(g => g.id === saved[k]) : k === 'sink' ? SINK_FINISHES.some(c => c[0] === saved[k]) : k === 'tap' ? TAP_FINISHES.some(c => c[0] === saved[k]) : k === 'bedColor' ? BED_COLORS.some(c => c[0] === saved[k]) : k === 'chairColor' ? [...JOLIE_COLORS, ...JOLIE_DARK_COLORS].some(c => c[0] === saved[k]) : k === 'bedWall' ? BEDWALL_COLORS.some(c => c[0] === saved[k]) : CATALOG[k]?.options.some(o => o.id === saved[k]);
     if (ok) CHOICE[k] = saved[k];
   }
 } catch {}
 const pickItem = slot => CATALOG[slot].options.find(o => o.id === CHOICE[slot]) || CATALOG[slot].options[0];
-// one-time: the KIVIK's default fabric became Tallmyra grigio fumo; move a beige that was only the old default over to it
-try { if (!localStorage.getItem('casa-kivik-fumo')) { if (CHOICE.sofaColor === 'tallmyraBeige') CHOICE.sofaColor = 'tallmyraFumo'; localStorage.setItem('casa-kivik-fumo', '1'); localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } } catch {}
+{ const pal = pickItem('sofa').colors; if (pal && !pal.some(c => c[0] === CHOICE.sofaColor)) CHOICE.sofaColor = pal[0][0]; }
 { const pal = pickItem('bed').colors; if (pal && !pal.some(c => c[0] === CHOICE.bedColor)) CHOICE.bedColor = pal[0][0]; }   // fabric must belong to the chosen bed
 applyGres(); applyKitchenFinish(); applyBedWall();
 // Sheer Belgian linen curtains, drawn open beside each window with soft gravity pleats and subtle sunlit backlighting
@@ -3732,41 +4675,18 @@ function buildFurnitureItems() {
     const n0 = G.furniture.children.length; atlantaCeiling(x, y, PLAN.rooms.find(r => r.id === id).h);
     lampReg('ceil-' + id, G.furniture.children.slice(n0), lampKind('atlantaCeil'));
   }
+  // Bathroom 1 (bagno patronale): two Paulmann Eleon IP44 wall sconces flanking the REJSBY organic mirror (y = 117 ± 35.5)
+  [81.5, 152.5].forEach((y, i) => {
+    const n0 = G.furniture.children.length; eleonLamp(506, y, -1, 0, 162);
+    lampReg('bath1-eleon' + i, G.furniture.children.slice(n0), lampKind(eleonLamp));
+  });
 
   // Living room: sofa + TV wall and dining area come from the furniture catalogue (Arredi menu)
   const sofa = pickItem('sofa').build() || { cx:938, front:635 };
   // TV wall-mounted on the south wall, centred on the sofa (65", ≈ 145 × 83); the balcony door sits between sofa and TV
   const tvx = sofa.cx;
   soft(tvx - 72.5, tvx + 72.5, 857, 860.5, 95, 178, FM.screen, .5);
-  // IKEA RÅDMANSÖ TV bench, walnut effect (product photo + catalogue): 176.4 × 48.2 × h 66.1. Walnut carcass on four
-  // slim round black legs with brass feet and a black mid-beam; front in thirds: a sliding door at each end (small
-  // brass knob near the outer edge) and, in the middle, three drawers set slightly back; deep-blue interior.
-  {
-    const x0 = tvx - 88.2, x1 = tvx + 88.2, yb = 860, yf = yb - 48.2, zb = 16.5, zt = 66.1, T = 1.8, W = M.walnutFoil;
-    const blue = M.radBlue;
-    soft(x0, x1, yf, yb - 3, zt - T, zt, W, .25);                                  // top (cable gap at the wall)
-    soft(x0, x0 + T, yf, yb, zb, zt - T, M.walnutFoilV, .2);                       // sides
-    soft(x1 - T, x1, yf, yb, zb, zt - T, M.walnutFoilV, .2);
-    soft(x0 + T, x1 - T, yf, yb, zb, zb + T, W, .2);                               // bottom
-    soft(x0 + T, x1 - T, yf + 4.8, yb - .5, zb + T, zt - T, blue, .1);             // deep-blue interior seen in the gaps
-    const third = (x1 - x0 - 2 * T) / 3, dz0 = zb + T + .3, dz1 = zt - T - .3;
-    soft(x0 + T + .2, x0 + T + third - .2, yf - .1, yf + 1.7, dz0, dz1, M.walnutFoilV, .2);      // left sliding door (front track)
-    soft(x1 - T - third + .2, x1 - T - .2, yf + .1, yf + 1.9, dz0, dz1, M.walnutFoilV, .2);      // right sliding door
-    const c0 = x0 + T + third + 2.6, c1 = x1 - T - third - .3, dh = (dz1 - dz0 - 1.2) / 3;   // three drawers, set back
-    for (let k = 0; k < 3; k++) { const z0 = dz0 + k * (dh + .6); soft(c0, c1, yf + 2.4, yf + 4.2, z0, z0 + dh, W, .2); }
-    for (const [x, y] of [[x0 + T + 4.5, yf - .1], [x1 - T - 4.5, yf + .1]]) {      // small brass knobs
-      const k = new THREE.Mesh(new THREE.CylinderGeometry(.008, .006, .016, 20), goldMat);
-      k.rotation.x = Math.PI / 2; k.position.set(wx(x), (dz0 + dz1) / 2 * S, wz(y - .8)); k.castShadow = true; G.furniture.add(k);
-    }
-    for (const x of [x0 + 6, x1 - 6]) for (const y of [yf + 5, yb - 5]) {          // slim round legs, brass feet
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, (zb - 1.2) * S, 16), FM.powderBlack);
-      leg.position.set(wx(x), (zb + 1.2) / 2 * S, wz(y)); leg.castShadow = true; G.furniture.add(leg);
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .012, 16), goldMat);
-      foot.position.set(wx(x), .006, wz(y)); G.furniture.add(foot);
-    }
-    for (const x of [x0 + 6, x1 - 6]) soft(x - 1, x + 1, yf + 5, yb - 5, zb - 3.5, zb, FM.powderBlack, .2);   // end rails
-    soft(x0 + 6, x1 - 6, (yf + yb) / 2 - 1.5, (yf + yb) / 2 + 1.5, zb - 3.5, zb, FM.powderBlack, .2);         // mid-beam
-  }
+  pickItem('tvStand').build(tvx);
   if (CHOICE.sofa !== 'none') { pickItem('coffee').build(sofa); rug(sofa); }
   pickItem('lamps').build();
   curtains();
@@ -4054,27 +4974,31 @@ function setCut(c) { CUT = c; rebuildCuttable(); $('c-full').classList.toggle('o
   const full = c === Infinity; $('t-ceil').checked = full; G.ceilings.visible = full; G.hvac.visible = full && $('t-hvac').checked; }
 // Arredi menu: one select per catalogue slot; the choice is remembered on this device
 let sofaSwHost = null, chairSwHost = null, bedSwHost = null;
-function renderBedSwatches() {                                   // each bed shows its own maker's fabrics
+function renderBedSwatches() {                                   // each bed shows its own maker's fabrics (only when >1 choice)
   if (!bedSwHost) return; bedSwHost.innerHTML = '';
-  const pal = pickItem('bed').colors; if (pal) swatches(pal, 'bedColor', 'Tessuto letto', () => buildFurniture(), bedSwHost);
+  const pal = pickItem('bed').colors; if (pal && pal.length > 1) swatches(pal, 'bedColor', 'Tessuto letto', () => buildFurniture(), bedSwHost);
+  bedSwHost.hidden = !bedSwHost.childElementCount;
 }
 function renderSofaSwatches() {                                  // the fabric swatches follow the chosen sofa's own range
   if (!sofaSwHost) return; sofaSwHost.innerHTML = '';
-  const pal = pickItem('sofa').colors; if (pal) swatches(pal, 'sofaColor', 'Tessuto', () => buildFurniture(), sofaSwHost);
+  const pal = pickItem('sofa').colors;
+  if (pal && pal.length > 1) swatches(pal, 'sofaColor', CATALOG.sofa.options.length > 1 ? 'Tessuto' : 'Tessuto divano', () => buildFurniture(), sofaSwHost);
+  sofaSwHost.hidden = !sofaSwHost.childElementCount;
 }
 function renderChairSwatches() {                                 // …and the chairs' fabric follows the chosen chair
   if (!chairSwHost) return; chairSwHost.innerHTML = '';
-  const pal = pickItem('chairs').colors; if (pal) swatches(pal, 'chairColor', 'Tessuto sedie', () => buildFurniture(), chairSwHost);
+  const pal = pickItem('chairs').colors; if (pal && pal.length > 1) swatches(pal, 'chairColor', 'Tessuto sedie', () => buildFurniture(), chairSwHost);
+  chairSwHost.hidden = !chairSwHost.childElementCount;
 }
-const SLOT_ROOM = { sofa:'sogg', coffee:'sogg', lamps:'sogg', dining:'pranzo', chairs:'pranzo', pendant:'pranzo', bed:'cam1', nightstands:'cam1', wardrobe:'cam1' };
-const SLOT_LABEL = { sofa:'Divano', coffee:'Tavolino', lamps:'Applique', dining:'Tavolo', chairs:'Sedie', pendant:'Lampadario', bed:'Letto', nightstands:'Comodini', wardrobe:'Armadio' };
+const SLOT_ROOM = { sofa:'sogg', tvStand:'sogg', coffee:'sogg', lamps:'sogg', dining:'pranzo', chairs:'pranzo', pendant:'pranzo', bed:'cam1', nightstands:'cam1', wardrobe:'cam1' };
+const SLOT_LABEL = { sofa:'Divano', tvStand:'Mobile TV', coffee:'Tavolino', lamps:'Applique', dining:'Tavolo', chairs:'Sedie', pendant:'Lampadario', bed:'Letto', nightstands:'Comodini', wardrobe:'Armadio' };
 const roomBox = slot => $('room-' + (SLOT_ROOM[slot] || 'sogg'));
-const shortName = n => { const p = n.split(' · '); return (p[0] + (n.startsWith('IKEA TARSELE') ? ' ' + p[1].split(' ')[0] : '')).replace(/^(IKEA|Sklum|Kave Home|Beliani|Westwing|Design For The People|Maisons du Monde) /, ''); };
+const shortName = n => { const p = n.split(' · '); return (p[0] + (n.startsWith('IKEA TARSELE') ? ' ' + p[1].split(' ')[0] : '')).replace(/^(IKEA|Sklum|Kave Home|Beliani|Westwing|Design For The People|Maisons du Monde|Woody Fashion) /, ''); };
 function syncRoomSummaries() {                   // the current pick, at a glance, on each closed room
   const by = {};
   for (const [slot, room] of Object.entries(SLOT_ROOM)) if (CHOICE[slot] !== 'none') (by[room] ||= []).push(shortName(pickItem(slot).name));
   by.cucina = [pickGres().short];
-  (by.cam1 ||= []).push('Parete ' + pickBedWall()[1].split(' · ')[0].toLowerCase());
+  if (BEDWALL_COLORS.length > 1) (by.cam1 ||= []).push('Parete ' + pickBedWall()[1].split(' · ')[0].toLowerCase());
   for (const r of ['sogg', 'pranzo', 'cucina', 'cam1']) { const el = $('rsum-' + r); if (el) el.textContent = (by[r] || ['—']).join(' · '); }
 }
 document.querySelectorAll('details.room').forEach(d => {          // remember which rooms are open (this browser only)
@@ -4085,31 +5009,39 @@ document.querySelectorAll('details.room').forEach(d => {          // remember wh
   }, 0));
 });
 for (const [slot, def] of Object.entries(CATALOG)) {
-  const lab = document.createElement('label'); lab.textContent = SLOT_LABEL[slot] || def.label;
-  const sel = document.createElement('select'); sel.id = 'f-' + slot;
-  for (const o of def.options) sel.add(new Option(o.name, o.id, false, o.id === pickItem(slot).id));
-  sel.onchange = () => {
-    CHOICE[slot] = sel.value;
-    if (slot === 'sofa') { const pal = pickItem('sofa').colors; if (pal && !pal.some(c => c[0] === CHOICE.sofaColor)) CHOICE.sofaColor = pal[0][0]; renderSofaSwatches(); }
-    if (slot === 'chairs') { const pal = pickItem('chairs').colors; if (pal && !pal.some(c => c[0] === CHOICE.chairColor)) CHOICE.chairColor = pal[0][0]; renderChairSwatches(); }
-    if (slot === 'bed') { const pal = pickItem('bed').colors; if (pal && !pal.some(c => c[0] === CHOICE.bedColor)) CHOICE.bedColor = pal[0][0]; renderBedSwatches(); }
-    try { localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } catch {}
-    if (slot === 'wardrobe') rebuildMasterWardrobe(); else buildFurniture();
-    syncRoomSummaries();
-  };
-  lab.appendChild(sel); roomBox(slot).appendChild(lab);
+  if (def.options.length > 1) {
+    const lab = document.createElement('label'); lab.textContent = SLOT_LABEL[slot] || def.label;
+    const sel = document.createElement('select'); sel.id = 'f-' + slot;
+    for (const o of def.options) sel.add(new Option(o.name, o.id, false, o.id === pickItem(slot).id));
+    sel.onchange = () => {
+      CHOICE[slot] = sel.value;
+      if (slot === 'sofa') { const pal = pickItem('sofa').colors; if (pal && !pal.some(c => c[0] === CHOICE.sofaColor)) CHOICE.sofaColor = pal[0][0]; renderSofaSwatches(); }
+      if (slot === 'chairs') { const pal = pickItem('chairs').colors; if (pal && !pal.some(c => c[0] === CHOICE.chairColor)) CHOICE.chairColor = pal[0][0]; renderChairSwatches(); }
+      if (slot === 'bed') { const pal = pickItem('bed').colors; if (pal && !pal.some(c => c[0] === CHOICE.bedColor)) CHOICE.bedColor = pal[0][0]; renderBedSwatches(); }
+      try { localStorage.setItem('casa-arredi', JSON.stringify(CHOICE)); } catch {}
+      if (slot === 'wardrobe') rebuildMasterWardrobe(); else buildFurniture();
+      syncRoomSummaries();
+    };
+    lab.appendChild(sel); roomBox(slot).appendChild(lab);
+  }
   if (slot === 'sofa') { sofaSwHost = document.createElement('div'); roomBox(slot).appendChild(sofaSwHost); renderSofaSwatches(); }
-  if (slot === 'coffee') swatches(RUG_COLORS, 'rugColor', 'Tappeto', applyRugColor, roomBox(slot));
+  if (slot === 'coffee' && RUG_COLORS.length > 1) swatches(RUG_COLORS, 'rugColor', 'Tappeto', applyRugColor, roomBox(slot));
   if (slot === 'bed') { bedSwHost = document.createElement('div'); roomBox(slot).appendChild(bedSwHost); renderBedSwatches(); }
   if (slot === 'chairs') { chairSwHost = document.createElement('div'); roomBox(slot).appendChild(chairSwHost); renderChairSwatches(); }
 }
+if (MIRROR_HANDLE_COLORS.length > 1) swatches(MIRROR_HANDLE_COLORS, 'mirrorHandle', 'Maniglia porta specchio', () => buildDoors(), $('room-pranzo'));
 if (GRES.length > 1) swatches(GRES.map(g => [g.id, g.name, `url(${g.thumb}) center/cover`]), 'gres', 'Gres Italstone · top, penisola e paraschizzi', () => { applyGres(); syncRoomSummaries(); }, $('room-cucina'));
-else { const c = document.createElement('div'); c.className = 'swcap'; c.innerHTML = `Top, penisola e paraschizzi · <b>${GRES[0].name}</b><br>Lavello sottotop bianco · miscelatore nero opaco<br>Basi, colonne e pensili bianchi · gola rame`; $('room-cucina').appendChild(c); }
-groupedSwatches(BEDWALL_GROUPS, 'bedWall', 'Parete dietro il letto', () => { applyBedWall(); syncRoomSummaries(); }, $('room-cam1'));
+if (BEDWALL_COLORS.length > 1) groupedSwatches(BEDWALL_GROUPS, 'bedWall', 'Parete dietro il letto', () => { applyBedWall(); syncRoomSummaries(); }, $('room-cam1'));
+// Drop room sections that have no interactive options to change (e.g. Cucina when only one stone is configured)
+const activeRooms = new Set();
+document.querySelectorAll('details.room').forEach(d => {
+  if (d.querySelector('select, .swgrid button')) activeRooms.add(d.dataset.room);
+  else d.remove();
+});
 syncRoomSummaries();
 // Show only the settings of the room being looked at: in Cammina the room you stand in; in 3D / Pianta the room at
 // the centre of the screen once zoomed in (the whole-house overview shows every room). 'Tutte' shows them all.
-const ROOM_GROUPS = { liv:['sogg', 'pranzo'], kit:['cucina'], bed1:['cam1'] };
+const ROOM_GROUPS = Object.fromEntries(Object.entries({ liv:['sogg', 'pranzo'], kit:['cucina'], bed1:['cam1'] }).map(([k, v]) => [k, v.filter(r => activeRooms.has(r))]));
 let roomAll = false, roomNow;
 const roomRay = new THREE.Raycaster(), _rc = new THREE.Vector2(0, 0);
 function viewedRoom() {
@@ -4266,7 +5198,8 @@ outputPass.material.fragmentShader = outputPass.material.fragmentShader
 outputPass.material.needsUpdate = true;
 composer.addPass(renderPass); composer.addPass(gtao); composer.addPass(bloom); composer.addPass(outputPass);
 // invisible lid over the flat: blocks the sun from above so light only enters through the windows
-for (const m of [M.wall, M.cap, M.bedWall]) m.shadowSide = THREE.BackSide;
+// walls use FrontSide shadows so full wall thickness blocks direct sun (BackSide lets normalBias leak white streaks at skirting & furniture edges)
+for (const m of [M.wall, M.cap, M.bedWall]) m.shadowSide = THREE.FrontSide;
 const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeOf(PLAN.slabPoly), { depth:.3, bevelEnabled:false }).rotateX(-Math.PI / 2),
   new THREE.MeshStandardMaterial({ color:0xf1eee7, roughness:1, colorWrite:false, depthWrite:false }));   // seals the wall tops (no light leaks)
 roof.position.y = 3.08; roof.castShadow = true; roof.receiveShadow = false; scene.add(roof);
@@ -4892,7 +5825,7 @@ function windowShadowPass() {                // a 1 × 1 render of just the buil
   const f = (x, y) => .62 + .3 * (row[x] - .5) + .16 * (row2[(x * 3 + (y >> 5) * 17) % N] - .5) + .06 * (a[y * N + x] - .5);    // lines along v, broken now and then
   const like = new THREE.Texture(); like.wrapS = like.wrapT = THREE.RepeatWrapping; like.repeat.set(3, 1);
   const rgh = dataTex(fieldCanvas(N, (x, y) => Math.min(1, f(x, y) + .22)), like);
-  for (const m of [brassMat, brassLever, tapMat, tapLever, HANDLE_GOLD, brassBrushed, goldMat]) { m.roughnessMap = rgh; m.roughness = Math.min(1, m.roughness * 1.18); m.needsUpdate = true; }
+  for (const m of [brassMat, brassLever, tapMat, tapLever, HANDLE_GOLD, brassBrushed, goldMat, birdieBrassMat]) { m.roughnessMap = rgh; m.roughness = Math.min(1, m.roughness * 1.18); m.needsUpdate = true; }
 }
 /* ===================== room reflections =====================
    What a glossy surface reflects in Cammina. Instead of one made-up room for the whole flat, the room you stand in is
