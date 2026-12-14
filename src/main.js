@@ -907,13 +907,29 @@ const RELIEF = { dirty:true, pass() {     // swap shared bump maps for normal ma
     }
   });
 } };
-// Fine plaster grain for painted walls (subtle bump + roughness variation), tiles every 1 m
+// Fine plaster grain for painted walls (subtle bump + macro tonal limewash clouding), tiles every 1–2 m
 const plasterTex = (() => {
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   const img = g.createImageData(N, N); let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < N * N; i++) { const v = 118 + (r() + r() + r() - 1.5) * 34; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
   g.putImageData(img, 0, 0); g.globalAlpha = .35; g.filter = 'blur(1.5px)'; g.drawImage(c, 0, 0);
   const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(2.5, 2.5); return tx;
+})();
+// Subtle macro tonal variation for matte painted walls (±2.2% warm/cool roller-applied plaster clouding)
+const wallCloudTex = (() => {
+  const N = 256, a = noiseField(N, 61, 4), b = noiseField(N, 62, 2);
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const img = g.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) {
+    const m = (a[i] * .65 + b[i] * .35 - .5);
+    img.data[i * 4]     = Math.round(250 + m * 12);
+    img.data[i * 4 + 1] = Math.round(249 + m * 11);
+    img.data[i * 4 + 2] = Math.round(247 + m * 14);
+    img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(.45, .45); return tx;
 })();
 const lazyProp = (obj, key, factory) => Object.defineProperty(obj, key, {
   configurable:true, enumerable:true,
@@ -922,14 +938,14 @@ const lazyProp = (obj, key, factory) => Object.defineProperty(obj, key, {
 const _travTex = travertineTexture(false);
 const M = {
   step:     new THREE.MeshStandardMaterial({ color:0xc9ad8f, roughness:.7 }),   // oak step nosing / riser
-  wall:     new THREE.MeshPhysicalMaterial({ color:0xf1eee7, roughness:.96, diffuseRoughness:.55, bumpMap:plasterTex, bumpScale:.38, envMapIntensity:.85 }),   // Farrow & Ball Pointing No.2003, EON matt plaster
+  wall:     new THREE.MeshPhysicalMaterial({ color:0xf1eee7, map:wallCloudTex, roughness:.96, diffuseRoughness:.58, bumpMap:plasterTex, bumpScale:.38, envMapIntensity:.85 }),   // Farrow & Ball Pointing No.2003, EON matt plaster
   boiserie: new THREE.MeshStandardMaterial({ color:0xf1eee7, roughness:.55, envMapIntensity:.9 }),    // same colour, satin mouldings
   cap:      new THREE.MeshStandardMaterial({ color:0xf1eee7, roughness:.96, envMapIntensity:.85 }),   // light in 3D, dark poché in Plan
   slab:     new THREE.MeshStandardMaterial({ color:0x9aa29e, roughness:1 }),
   wood:     new THREE.MeshStandardMaterial({ color:0xcfb894, roughness:.85, side:THREE.DoubleSide }),
   tile:     new THREE.MeshStandardMaterial({ color:0xcfd2ce, roughness:.8,  side:THREE.DoubleSide }),
   // Ceilings render from below only: invisible when orbiting from above, present when walking inside
-  ceiling:  new THREE.MeshPhysicalMaterial({ color:0xf1eee7, roughness:1, diffuseRoughness:.55, bumpMap:plasterTex, bumpScale:.22, side:THREE.FrontSide, envMapIntensity:.7, emissive:0xf6f3ed, emissiveIntensity:.8 }),   // emissive stands in for light bounced up from the floor
+  ceiling:  new THREE.MeshPhysicalMaterial({ color:0xf1eee7, map:wallCloudTex, roughness:1, diffuseRoughness:.58, bumpMap:plasterTex, bumpScale:.22, side:THREE.FrontSide, envMapIntensity:.7, emissive:0xf6f3ed, emissiveIntensity:.8 }),   // emissive stands in for light bounced up from the floor
   grille:   new THREE.MeshStandardMaterial({ color:0xe9e7e2, roughness:.5, metalness:.3 }),
   slot:     new THREE.MeshStandardMaterial({ color:0x2a2b2c, roughness:.6 }),
   acUnit:   new THREE.MeshStandardMaterial({ color:0x5f87a3, roughness:.6, transparent:true, opacity:.75 }),
@@ -947,13 +963,13 @@ const M = {
   hob:      new THREE.MeshPhysicalMaterial({ color:0x090a0b, roughness:.08, clearcoat:1, clearcoatRoughness:.04, ior:1.5, envMapIntensity:1.1 }),   // black glass cooktop
   parquet:  new THREE.MeshPhysicalMaterial({ color:new THREE.Color().setRGB(.9, .85, .8, THREE.LinearSRGBColorSpace),   // bleached oak: light, low-saturation, slightly warm, subtle oiled sheen
     roughness:.7, clearcoat:.26, clearcoatRoughness:.32, ior:1.48, map:herringboneTex(), side:THREE.DoubleSide }),
-  paint:    new THREE.MeshPhysicalMaterial({ color:0xf1eee7, roughness:.96, diffuseRoughness:.55, bumpMap:plasterTex, bumpScale:.38, envMapIntensity:.85 }),
+  paint:    new THREE.MeshPhysicalMaterial({ color:0xf1eee7, map:wallCloudTex, roughness:.96, diffuseRoughness:.58, bumpMap:plasterTex, bumpScale:.38, envMapIntensity:.85 }),
   // polished porcelain: dielectric glaze (F0 ≈ 4 %), near-mirror gloss; reflections come from the environment map
   tundra:   new THREE.MeshPhysicalMaterial({ color:0xffffff, map:tundraTex, roughness:.075, metalness:0, ior:1.5, envMapIntensity:1.1 }),
   tundraGloss: null,                           // the shower back wall: tundra + live planar reflection (set up below, after M)
   greenTile:new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.18, clearcoat:.85, clearcoatRoughness:.08, ior:1.52, envMapIntensity:1.2, map:greenTileTex() }),
   trav:     new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, diffuseRoughness:.5, map:_travTex }),
-  doorBrown: new THREE.MeshStandardMaterial({ color:0x9c8574, roughness:.42, ...wood(radWalnutTex(true)) }),   // classic brown front door
+  doorBrown: new THREE.MeshPhysicalMaterial({ color:0x9c8574, roughness:.58, clearcoat:.10, clearcoatRoughness:.48, ...wood(radWalnutTex(true)) }),   // classic satin-oiled walnut front door (eliminates glossy edge aliasing)
   oak:      new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.65, ...wood(oakFlutedTex(), true) }),
   tortora:  new THREE.MeshStandardMaterial({ color:0xd8ccba, roughness:.6 }),
   towel:    new THREE.MeshStandardMaterial({ color:0xf6f6f4, roughness:.35 }),
@@ -1277,6 +1293,7 @@ const GLOSS = { refl:null, u:{ tRefl:{ value:null }, rTexMat:{ value:new THREE.M
   const t = M.parquet.map, r = t.userData.relief;
   M.parquet.normalMap = reliefTex(r, t, 1.7, IS_MOBILE ? 1024 : 1536); M.parquet.normalScale.set(.74, .74);
   M.parquet.roughnessMap = dataTex(r, t); M.parquet.roughness = .82;          // × the map (≈ 0.72…0.88): crisp plank-by-plank satin sheen
+  M.parquet.clearcoatRoughnessMap = M.parquet.roughnessMap;                   // subtle per-plank matte-lacquer sheen variation under raking window light
 }
 { // porcelain greige floor & travertine stone: subtle tile joints, bands and natural pores (shared travertine normal map)
   M.greige.normalMap = reliefTex(M.greige.map.image, M.greige.map, 1.4, 512); M.greige.normalScale.set(.45, .45);
@@ -3273,7 +3290,7 @@ const FM = {
   pillowGrey: new THREE.MeshPhysicalMaterial({ color:0x8c8b86, roughness:.92, diffuseRoughness:.75 }),
   loreaChenille: new THREE.MeshPhysicalMaterial({ color:0x6c765d, roughness:.95, roughnessMap:loreaChenilleMaps.rough, map:loreaChenilleMaps.map, normalMap:loreaChenilleMaps.normal, normalScale:new THREE.Vector2(.9, .9), diffuseRoughness:.88, sheen:.95, sheenRoughness:.45, sheenColor:0xb4bea5 }),
   pipeWhite: new THREE.MeshStandardMaterial({ color:0xebe2d0, roughness:.88 }),   // contrast piping (warm cream / panna)
-  kivik:  new THREE.MeshPhysicalMaterial({ color:0xc6b9a3, roughness:.98, diffuseRoughness:.85, sheen:.25, sheenRoughness:.8, sheenColor:0xe8e0d2, bumpMap:wovenTex, bumpScale:1.1 }),     // Tallmyra: nubby woven
+  kivik:  new THREE.MeshPhysicalMaterial({ color:0xc6b9a3, map:wallCloudTex, roughness:.96, diffuseRoughness:.85, sheen:.55, sheenRoughness:.65, sheenColor:0xf0e8da, bumpMap:wovenTex, bumpScale:1.15 }),     // Tallmyra: nubby woven with subtle textile tonal depth
   rug:    new THREE.MeshPhysicalMaterial({ color:0xd2c8b7, roughness:1, diffuseRoughness:.88, bumpMap:wovenTex, bumpScale:2 }),
   liberty: new THREE.MeshStandardMaterial({ color:0xdcd0bd, roughness:1, bumpMap:wovenTex, bumpScale:.6 }),
   veliro: new THREE.MeshPhysicalMaterial({ color:0xcdbfa6, roughness:.95, diffuseRoughness:.82, sheen:.7, sheenRoughness:.6, sheenColor:0xfff3df, bumpMap:wovenTex, bumpScale:.6 }),   // cream chenille (photo)
@@ -3295,7 +3312,8 @@ const FM = {
   metal:  new THREE.MeshStandardMaterial({ color:0x2b2c2d, roughness:.4, metalness:.6 }),
   seat:   new THREE.MeshStandardMaterial({ color:0xb9a58c, roughness:.95 }),
   mesh:   new THREE.MeshStandardMaterial({ color:0x3b3f42, roughness:.8 }),
-  screen: new THREE.MeshPhysicalMaterial({ color:0x080a0c, roughness:.06, metalness:.08, clearcoat:1, clearcoatRoughness:.03, ior:1.52, envMapIntensity:1.35 }),
+  screen: new THREE.MeshPhysicalMaterial({ color:0x040506, roughness:.15, metalness:.04, clearcoat:.35, clearcoatRoughness:.16, ior:1.46, envMapIntensity:.45 }),
+  tvBezel: new THREE.MeshStandardMaterial({ color:0x151618, roughness:.36, metalness:.72, envMapIntensity:1.1 }),
 };
 // Lazy-generated procedural PBR materials: only built on first selection (huge startup speedup on mobile & desktop!)
 lazyProp(FM, 'jolieOak',       () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.18, clearcoatRoughness:.42, ...wood(jolieWoodTex('#c79e6d', 'rgba(148,104,58,', 'rgba(228,198,154,')) }));
@@ -3447,7 +3465,81 @@ function sofaKivik() {
     piping([new THREE.Vector3(-w, h, -d), new THREE.Vector3(w, h, -d)], PF, false, g);
     g.rotation.x = -.13; G.furniture.add(g);
   }
+  // Soft grounded floor contact shadow pool beneath the KIVIK sofa
+  contactShadow(sx0 - 6, sx1 + 6, by - 5, fy + 6, .18, .38);
+  // Three tailored square throw pillows tucked organically into the KIVIK corners (2 warm oatmeal bouclé + 1 muted sage velvet)
+  const pillowMatA = FM.boucle, pillowMatB = new THREE.MeshPhysicalMaterial({ color:0x717b63, roughness:.93, diffuseRoughness:.85, sheen:.92, sheenRoughness:.45, sheenColor:0xb9c4aa, bumpMap:wovenTex, bumpScale:.5 });
+  const throwPillow = (px, py, pz, w, h, d, ry, rx, rz, mat) => {
+    const W = w * S, H = h * S, D = d * S;
+    const g = new RoundedBoxGeometry(W, H, D, 6, Math.min(D * .38, .042));
+    const P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      const ux = Math.min(1, Math.abs(x) / (W * .5)), uy = Math.min(1, Math.abs(y) / (H * .5));
+      const puff = 1 + .42 * (1 - ux * ux) * (1 - uy * uy);                       // plump pillow belly, taut seams at edges
+      const edgeTaper = 1 - .62 * Math.pow(Math.max(ux, uy), 3.2);                // pinched tailored perimeter seam
+      const cornerEar = 1 + .055 * Math.pow(ux * uy, 2.0);                        // subtle crisp square pillow corners
+      const softCrease = 1 - .04 * Math.exp(-((ux * ux) * 6 + (uy - .85) * (uy - .85) * 14)); // tiny gentle top karate-chop dimple
+      P.setXYZ(i, x * cornerEar, y * cornerEar * softCrease, z * puff * edgeTaper);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.position.set(wx(px), pz * S, wz(py)); m.rotation.set(rx, ry, rz);
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m);
+  };
+  throwPillow(sx0 + 44, by + 44, 58, 43, 41, 13,  .36, -.24, -.06, pillowMatA);
+  throwPillow(sx0 + 65, by + 49, 55, 36, 35, 11,  .18, -.28,  .05, pillowMatB);
+  throwPillow(sx1 - 45, by + 44, 58, 43, 41, 13, -.34, -.23,  .05, pillowMatA);
+  // Smooth continuous folded woven cashmere throw draped naturally over the right armrest
+  {
+    const thMat = new THREE.MeshPhysicalMaterial({ color:0xd8cfc0, roughness:.96, diffuseRoughness:.86, sheen:.42, sheenRoughness:.72, sheenColor:0xf6f1e8, bumpMap:wovenTex, bumpScale:.9 });
+    const sh = new THREE.Shape();
+    const armW = 24.4 * S, armH = AH * S, th = .012, r = .034;
+    // Inverted-U folded cloth profile in XY (draping over arm top, down outer right side & inner seat side)
+    sh.moveTo(-armW / 2 - th, 44 * S);
+    sh.lineTo(-armW / 2 - th, armH - r);
+    sh.quadraticCurveTo(-armW / 2 - th, armH + th, -armW / 2 + r, armH + th);
+    sh.lineTo(armW / 2 - r, armH + th);
+    sh.quadraticCurveTo(armW / 2 + th, armH + th, armW / 2 + th, armH - r);
+    sh.lineTo(armW / 2 + th, 22 * S);
+    sh.lineTo(armW / 2, 22 * S);
+    sh.lineTo(armW / 2, armH - r);
+    sh.quadraticCurveTo(armW / 2, armH, armW / 2 - r, armH);
+    sh.lineTo(-armW / 2 + r, armH);
+    sh.quadraticCurveTo(-armW / 2, armH, -armW / 2, armH - r);
+    sh.lineTo(-armW / 2, 44 * S);
+    sh.closePath();
+    const len = 42 * S;
+    const g = new THREE.ExtrudeGeometry(sh, { depth:len, bevelEnabled:true, bevelThickness:.004, bevelSize:.004, bevelSegments:3, curveSegments:16 });
+    g.translate(0, 0, -len / 2);
+    const m = new THREE.Mesh(g, thMat);
+    m.position.set(wx(sx1 - 12), .004, wz(by + 54));
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m);
+  }
   return { cx:mid, front:fy };
+}
+// Soft procedural floor contact-shadow decal (anchors grounded furniture with V-Ray/Corona-like ambient occlusion pools)
+const _csTex = (() => {
+  const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const img = g.createImageData(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const ux = Math.abs(x / (N - 1) * 2 - 1), uy = Math.abs(y / (N - 1) * 2 - 1);
+    const dx = Math.max(0, ux - .62) / .38, dy = Math.max(0, uy - .62) / .38;
+    const d = Math.min(1, Math.hypot(dx, dy));
+    const a = Math.pow(1 - d * d, 2.2);
+    const i = (y * N + x) * 4;
+    img.data[i] = 28; img.data[i + 1] = 24; img.data[i + 2] = 20; img.data[i + 3] = Math.round(a * 255);
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+function contactShadow(x0, x1, y0, y1, z = .18, opacity = .32) {
+  const mat = new THREE.MeshBasicMaterial({ map:_csTex, transparent:true, opacity, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * S, (y1 - y0) * S), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(wx((x0 + x1) / 2), z * S, wz((y0 + y1) / 2));
+  m.renderOrder = 1; m.userData.noGI = true; m.userData.noBatch = true; m.raycast = () => {};
+  G.furniture.add(m);
 }
 // Piped seam: a thin fabric cord along a polyline of world points
 function piping(pts, mat, closed = true, parent = G.furniture) {
@@ -3573,6 +3665,39 @@ function diningMorbylanga() {
   rail(ix0 - 1, ix1 + 1, fy1 - 11.0, fy1 - 7.5, frameTop - 4.5, topBot + .1);
   // Subtle recessed support pads on top of the cross-bars under the center planks
   for (const x of [x0 + 5.5 + P / 2, x1 - 5.5 - P / 2]) rail(x - 2.5, x + 2.5, fy0 + 9, fy1 - 9, frameTop - .1, topBot + .1);
+  // Grounded floor contact shadows under table frame & curated minimalist travertine bowl + ceramic vase centerpiece
+  contactShadow(x0 + 2, x1 - 2, y0 + 2, y1 - 2, .16, .26);
+  {
+    const travBowlMat = new THREE.MeshPhysicalMaterial({ color:0xded5c7, roughness:.82, diffuseRoughness:.55, bumpMap:plasterTex, bumpScale:.45 });
+    const vaseMat = new THREE.MeshPhysicalMaterial({ color:0xc5b8a4, roughness:.72, diffuseRoughness:.48, clearcoat:.12, clearcoatRoughness:.5, bumpMap:plasterTex, bumpScale:.35 });
+    const bowlPts = [[0,0],[.065,0],[.082,.008],[.118,.034],[.132,.068],[.124,.072],[.106,.042],[.072,.018],[0,.014]].map(([r, y]) => new THREE.Vector2(r, y));
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 40), travBowlMat);
+    bowl.position.set(wx(tx - 12), H * S, wz(ty + 3)); bowl.castShadow = bowl.receiveShadow = true; G.furniture.add(bowl);
+    const vasePts = [[0,0],[.044,0],[.062,.042],[.066,.098],[.052,.152],[.030,.192],[.028,.215],[.023,.215],[.024,.188],[.040,.14]].map(([r, y]) => new THREE.Vector2(r, y));
+    const vase = new THREE.Mesh(new THREE.LatheGeometry(vasePts, 36), vaseMat);
+    vase.position.set(wx(tx + 12), H * S, wz(ty - 4)); vase.castShadow = vase.receiveShadow = true; G.furniture.add(vase);
+    const stemMat = new THREE.MeshStandardMaterial({ color:0x5b5144, roughness:.9 });
+    const leafMat = new THREE.MeshPhysicalMaterial({ color:0x6e7b5e, roughness:.72, sheen:.35, sheenRoughness:.6, side:THREE.DoubleSide });
+    const leafGeo = new THREE.SphereGeometry(.016, 8, 6); leafGeo.scale(1.6, .22, .65);
+    for (const [dx, dz, h, leanX, leanZ] of [[0,0,.44,.14,-.08],[.008,-.005,.38,-.16,.11],[-.007,.006,.35,.06,.17]]) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(wx(tx + 12) + dx, (H + 17) * S, wz(ty - 4) + dz),
+        new THREE.Vector3(wx(tx + 12) + dx + leanX * .45, (H + 17) * S + h * .55, wz(ty - 4) + dz + leanZ * .45),
+        new THREE.Vector3(wx(tx + 12) + dx + leanX, (H + 17) * S + h, wz(ty - 4) + dz + leanZ),
+      ]);
+      const st = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, .0024, 6, false), stemMat);
+      st.castShadow = true; G.furniture.add(st);
+      for (let k = 3; k <= 10; k++) {
+        const pt = curve.getPoint(k / 10.5);
+        for (const sgn of [-1, 1]) {
+          const lf = new THREE.Mesh(leafGeo, leafMat);
+          lf.position.set(pt.x + sgn * .014, pt.y + (k % 2 ? .004 : -.004), pt.z + ((k & 1) ? .01 : -.01));
+          lf.rotation.set(.4 * sgn, k * 1.1 + sgn * .8, .5 * sgn);
+          lf.castShadow = true; G.furniture.add(lf);
+        }
+      }
+    }
+  }
   const xs = [tx - 30, tx + 30];                                       // 4 chairs fitting cleanly inside the 115 cm span
   return xs.flatMap(x => [[x, y0, -1], [x, y1, 1]]);
 }
@@ -4703,17 +4828,17 @@ const pickItem = slot => CATALOG[slot].options.find(o => o.id === CHOICE[slot]) 
 { const pal = pickItem('bed').colors; if (pal && !pal.some(c => c[0] === CHOICE.bedColor)) CHOICE.bedColor = pal[0][0]; }   // fabric must belong to the chosen bed
 applyGres(); applyKitchenFinish(); applyBedWall();
 // Sheer Belgian linen curtains, drawn open beside each window with soft gravity pleats and subtle sunlit backlighting
-const curtainMat = new THREE.MeshPhysicalMaterial({ color:0xf5f1e9, roughness:.96, diffuseRoughness:.78, sheen:.55, sheenRoughness:.7, sheenColor:0xfff8ec,
-  emissive:0xfff1dc, emissiveIntensity:0, side:THREE.DoubleSide, transparent:true, opacity:.78, bumpMap:wovenTex, bumpScale:.45 });
+const curtainMat = new THREE.MeshPhysicalMaterial({ color:0xf5f1e9, roughness:.95, diffuseRoughness:.80, sheen:.62, sheenRoughness:.68, sheenColor:0xfff9ee,
+  emissive:0xfff1dc, emissiveIntensity:0, side:THREE.DoubleSide, shadowSide:THREE.FrontSide, transparent:true, opacity:.78, bumpMap:wovenTex, bumpScale:.42 });
 function curtainPanel(x, y0, y1, ceil, inward) {
-  const w = (y1 - y0) * S, h = (ceil - 6) * S, g = new THREE.PlaneGeometry(w * 1.0, h, 56, 8), P = g.attributes.position;
+  const w = (y1 - y0) * S, h = (ceil - 6) * S, g = new THREE.PlaneGeometry(w * 1.0, h, 64, 32), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) {
     const u = P.getX(i) / w, v = (h / 2 - P.getY(i)) / h;             // v: 0 at rod → 1 at hem
     const wave = Math.sin(u * Math.PI * 9) * (.022 + .009 * v) + Math.sin(u * Math.PI * 19 + 1.1) * .005 * v;
     P.setZ(i, wave);
   }
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, curtainMat); m.rotation.y = Math.PI / 2; m.receiveShadow = true;
+  const m = new THREE.Mesh(g, curtainMat); m.rotation.y = Math.PI / 2; m.receiveShadow = true; m.castShadow = false;
   m.position.set(wx(x + inward * 8), (h / 2) + .01, wz((y0 + y1) / 2)); G.furniture.add(m);
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, w + .06, 12), FM.metal); rod.rotation.x = Math.PI / 2;
   rod.position.set(wx(x + inward * 8), h + .03, wz((y0 + y1) / 2)); G.furniture.add(rod);
@@ -4827,10 +4952,16 @@ function buildFurnitureItems() {
 
   // Living room: sofa + TV wall and dining area come from the furniture catalogue (Arredi menu)
   const sofa = pickItem('sofa').build() || { cx:938, front:635 };
-  // TV wall-mounted on the south wall, centred on the sofa (65", ≈ 145 × 83); the balcony door sits between sofa and TV
+  // TV wall-mounted on the south wall, centred on the sofa (65" ultra-slim OLED, 145 × 83 cm):
+  // recessed rear chassis floating 2.2 cm off the wall for a natural mount shadow + 6 mm dark anodized aluminum perimeter bezel + anti-reflective OLED glass panel
   const tvx = sofa.cx;
-  soft(tvx - 72.5, tvx + 72.5, 857, 860.5, 95, 178, FM.screen, .5);
+  soft(tvx - 62, tvx + 62, 858.6, 860.8, 102, 171, FM.tvBezel, .3);               // recessed wall-mount chassis
+  soft(tvx - 72.5, tvx + 72.5, 856.6, 858.6, 95, 178, FM.tvBezel, .35);           // ultra-slim outer dark metal frame
+  soft(tvx - 71.9, tvx + 71.9, 856.3, 856.9, 95.6, 177.4, FM.screen, .12);        // jet-black anti-reflective OLED glass
   pickItem('tvStand').build(tvx);
+  if (CHOICE.tvStand !== 'none') contactShadow(tvx - 94, tvx + 94, 818, 861, .18, .36);
+  // Subtle contact shadows grounding Camera 1 Lorea bed & nightstands
+  contactShadow(146, 352, 206, 398, .18, .34);
   if (CHOICE.sofa !== 'none') { pickItem('coffee').build(sofa); rug(sofa); }
   pickItem('lamps').build();
   curtains();
@@ -5329,14 +5460,35 @@ gtao.normalMaterial.side = THREE.DoubleSide;   // otherwise mirrored cornice run
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .05, .48, 1.55);
 const outputPass = new OutputPass();
 outputPass.uniforms.uLens = { value:0 };
+outputPass.uniforms.uNight = { value:0 };
+outputPass.uniforms.uTexel = { value:new THREE.Vector2(1 / innerWidth, 1 / innerHeight) };
 outputPass.material.fragmentShader = outputPass.material.fragmentShader
-  .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float uLens;')
+  .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float uLens, uNight;\nuniform vec2 uTexel;')
+  .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );
+    if (uLens > 0.01) {
+      // Exposure-invariant 4-tap HDR micro-clarity (before tone mapping): crisps marble veins, wood pores & fabric weave with zero window haloing
+      vec3 cL = texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb;
+      vec3 cR = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb;
+      vec3 cU = texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb;
+      vec3 cD = texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb;
+      float lC = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+      float lA = dot((cL + cR + cU + cD) * 0.25, vec3(0.2126, 0.7152, 0.0722));
+      float rel = clamp((lC - lA) / max(lA, 0.005), -0.18, 0.18);
+      gl_FragColor.rgb *= 1.0 + rel * 0.28 * uLens;
+    }`)
   .replace('#ifdef SRGB_TRANSFER', `
     if (uLens > 0.01) {
+      // Gentle filmic S-curve shadow anchor + whisper of warm-sunlit / cool-shadow daylight color separation
+      vec3 c = gl_FragColor.rgb;
+      float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      vec3 sCurve = c * mix(0.955, 1.035, smoothstep(0.04, 0.72, lum));
+      vec3 splitTint = mix(vec3(0.988, 0.996, 1.016), vec3(1.014, 1.002, 0.986), smoothstep(0.18, 0.78, lum));
+      gl_FragColor.rgb = mix(c, sCurve * mix(splitTint, vec3(1.0), uNight), uLens * 0.85);
+      // Subtle full-frame optical vignette + ultra-fine photographic grain
       vec2 vc = vUv * 2.0 - 1.0;
-      gl_FragColor.rgb *= 1.0 - 0.12 * dot(vc, vc) * uLens;
+      gl_FragColor.rgb *= 1.0 - 0.095 * dot(vc, vc) * uLens;
       float gn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-      gl_FragColor.rgb += gn * (0.004 * uLens);
+      gl_FragColor.rgb += gn * (0.0032 * uLens);
     }
     #ifdef SRGB_TRANSFER`);
 outputPass.material.needsUpdate = true;
@@ -5350,9 +5502,13 @@ roof.position.y = 3.08; roof.castShadow = true; roof.receiveShadow = false; scen
 // three.js tests shadow casters against the MAIN camera's layers, so the lid must stay on layer 0 to cast at all.
 // It draws no colour and no depth; keep it out of raycasts (measuring, doors, hover) and out of the AO normal pass.
 roof.raycast = () => {};
-{ // the landing outside the front door: like the lid, unseen but solid, so the sun cannot enter through an open front door
-  const landing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.5, 2.37), new THREE.MeshStandardMaterial({ color:0x8a8780, roughness:1, colorWrite:false, depthWrite:false, side:THREE.DoubleSide }));
-  landing.position.set(wx(635), 1.55 - 3.06, wz(1031.7)); landing.castShadow = true; landing.raycast = () => {}; roof.add(landing);
+{ // Real Italian condo stairwell landing outside the front door (only visible in Cammina via roof.visible = INSIDE):
+  // seals direct sun AND eliminates the bright exterior void when the front door is open!
+  const landMat = new THREE.MeshStandardMaterial({ color:0xd8d3c9, roughness:.92, side:THREE.BackSide });
+  const landing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.5, 2.37), landMat);
+  landing.position.set(wx(635), 1.55 - 3.06, wz(1031.7)); landing.castShadow = true; landing.receiveShadow = true; landing.raycast = () => {}; roof.add(landing);
+  const landFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 2.35), new THREE.MeshStandardMaterial({ color:0x9f9b93, roughness:.72 }));
+  landFloor.rotation.x = -Math.PI / 2; landFloor.position.set(wx(635), -3.075, wz(1031.7)); landFloor.receiveShadow = true; landFloor.raycast = () => {}; roof.add(landFloor);
 }
 { const ovK = gtao._overrideVisibility ? '_overrideVisibility' : 'overrideVisibility', rvK = gtao._restoreVisibility ? '_restoreVisibility' : 'restoreVisibility';
   const ov = gtao[ovK].bind(gtao), rv = gtao[rvK].bind(gtao); let was = false, gw = false;
@@ -5485,7 +5641,7 @@ const _sunC = new THREE.Color();
 function sunLight(d) { return { intensity:NIGHT ? 0 : 6 + 3 * d.y, color:_sunC.setHSL(.09, .6 - .35 * d.y, .78 + .12 * d.y) }; }
 const GI = (() => {
   const cfg = IS_MOBILE ? { step:.5, ny:6, rw:8, rh:8, dt:10, iters:44 } : { step:.4, ny:7, rw:12, rh:8, dt:16, iters:60 };
-  Object.assign(cfg, { expK:5, lRef:.08, expP:.75, wb:.6, tooSlow:160 });   // exposure expK where a white wall would read lRef; how far it and the white balance adapt; ms a round may take
+  Object.assign(cfg, { expK:5.1, lRef:.08, expP:.75, wb:.48, tooSlow:160 });   // exposure expK where a white wall would read lRef; preserve rich warm natural wood bounce (wb .48)
   const st = { on:false, failed:!renderer.capabilities.isWebGL2, exposure:8, cfg, n:0, todo:0, tris:0, ms:0, rev:0 };
   const X0 = -40, Y0 = -46, X1 = 1104, Y1 = 903, H0 = .3, H1 = 2.92;    // plan cm / metres: the flat including its outer walls
   const SKY = 3.5 * .8, USABLE = 14;                                    // sky brightness (× glass)
@@ -6015,7 +6171,7 @@ const RF = (() => {
       _keep.length = 0;
       const hide = (o, v = false) => { if (o && o.visible !== v) { _keep.push([o, o.visible]); o.visible = v; } };
       for (const e of MIRROR_LIST) { hide(e.refl); hide(e.far); hide(e.pbr, true); }   // mirrors: plain metal, reflecting the previous picture
-      hide(GLOSS.refl); hide(G.planLines); hide(G.grid); hide(G.labels); hide(sky); hide(nightSky); hide(cityBackdrop); hide(lampHitG);
+      hide(GLOSS.refl); hide(G.planLines); hide(G.grid); hide(G.labels); hide(sky); hide(nightSky); hide(lampHitG);
       if (typeof aimDot !== 'undefined') hide(aimDot); if (typeof mGroup !== 'undefined') hide(mGroup);
       scene.add(capSky);
       _keep.tint = GIU.giTint.value.clone(); _keep.sun = sun.color.clone(); _keep.rOn = GLOSS.u.rOn.value;
@@ -6373,6 +6529,7 @@ new MutationObserver(applyTheme).observe(document.documentElement, { attributes:
 function resize() {
   const w = view.clientWidth || innerWidth, h = view.clientHeight || innerHeight, a = w / h;
   renderer.setSize(w, h); labelRenderer.setSize(w, h); composer.setSize(w, h);
+  outputPass.uniforms.uTexel.value.set(1 / Math.max(1, w * COMPOSER_DPR), 1 / Math.max(1, h * COMPOSER_DPR));
   persp.aspect = a; persp.updateProjectionMatrix();
   const vh = Math.max(11, 13.2 / a);
   Object.assign(ortho, { left:-vh * a / 2, right:vh * a / 2, top:vh / 2, bottom:-vh / 2 }); ortho.updateProjectionMatrix();
@@ -6435,6 +6592,7 @@ renderer.setAnimationLoop(() => {
     bloom.strength = .16;
     bloom.radius = .55;
     outputPass.uniforms.uLens.value = INSIDE ? 1 : 0;
+    outputPass.uniforms.uNight.value = NIGHT ? 1 : 0;
     composer.render();
   } else renderer.render(scene, cam);
   if (!firstFrame) { firstFrame = true; LOADER.done(); }
