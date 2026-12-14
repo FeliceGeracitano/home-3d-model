@@ -12,12 +12,12 @@ Every push to the `main` branch starts a new build and publishes it to the live 
 
 Amplify reads `amplify.yml` from the repository, so no build settings need changing in the console:
 
-1. `nvm install` and `nvm use` select the Node.js version from `.nvmrc`.
-2. `npm ci` installs dependencies from `package-lock.json`.
+1. `nvm install` and `nvm use` select the Node.js version from `.nvmrc` (Node 26 LTS).
+2. `npm ci --cache .npm --prefer-offline` installs dependencies from `package-lock.json`.
 3. `npm run build` creates the production build.
 4. The `dist/` folder is published.
 
-`node_modules` is cached between builds.
+The `.npm/` cache directory is persisted between builds. Make sure the Amplify build image is set to **Amazon Linux 2023** (App settings → Build settings → Build image settings), which ships the glibc version required by Node 26.
 
 ## Setting it up from scratch
 
