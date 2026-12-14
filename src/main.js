@@ -3265,7 +3265,6 @@ const FM = {
   alea:   new THREE.MeshStandardMaterial({ color:0x6f6660, roughness:1, bumpMap:wovenTex, bumpScale:.6 }),
   aleaChenille: new THREE.MeshPhysicalMaterial({ color:0x4a3a2f, roughness:.93, diffuseRoughness:.82, sheen:.85, sheenRoughness:.5, sheenColor:0x9a8a7e, bumpMap:wovenTex, bumpScale:.45 }),   // soft chenille pile
   chairFab: new THREE.MeshPhysicalMaterial({ color:0xe7e2d9, roughness:.94, diffuseRoughness:.84, sheen:.82, sheenRoughness:.55, sheenColor:0xfbf9f5, bumpMap:wovenTex, bumpScale:.65 }),
-  jolieOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.18, clearcoatRoughness:.42, ...wood(jolieWoodTex('#c79e6d', 'rgba(148,104,58,', 'rgba(228,198,154,')) }),
   duvet:  new THREE.MeshPhysicalMaterial({ color:0xf1efea, roughness:.92, diffuseRoughness:.75, side:THREE.DoubleSide, bumpMap:wovenTex, bumpScale:.25 }),
   loreaPipe: new THREE.MeshStandardMaterial({ color:0x555e49, roughness:.94, map:loreaChenilleMaps.map, normalMap:loreaChenilleMaps.normal, normalScale:new THREE.Vector2(.75, .75) }),
   bedThrow: new THREE.MeshPhysicalMaterial({ color:0x9a9892, roughness:.95, diffuseRoughness:.8, side:THREE.DoubleSide, bumpMap:wovenTex, bumpScale:.3 }),
@@ -3299,6 +3298,7 @@ const FM = {
   screen: new THREE.MeshPhysicalMaterial({ color:0x080a0c, roughness:.06, metalness:.08, clearcoat:1, clearcoatRoughness:.03, ior:1.52, envMapIntensity:1.35 }),
 };
 // Lazy-generated procedural PBR materials: only built on first selection (huge startup speedup on mobile & desktop!)
+lazyProp(FM, 'jolieOak',       () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.18, clearcoatRoughness:.42, ...wood(jolieWoodTex('#c79e6d', 'rgba(148,104,58,', 'rgba(228,198,154,')) }));
 lazyProp(FM, 'jolieWalnut',    () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.54, clearcoat:.2, clearcoatRoughness:.38, ...wood(jolieWoodTex('#573b27', 'rgba(34,20,12,', 'rgba(116,82,54,')) }));
 lazyProp(FM, 'emperador',      () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.32, map:emperadorTex() }));
 lazyProp(FM, 'alvarTrav',      () => { const m = makeAlvarTravMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.46, .46), diffuseRoughness:.48, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
@@ -4662,11 +4662,7 @@ const CATALOG = {
     { id:'none', name:'Nessuno', build:() => {} },
   ]},
   dining: { label:'Tavolo', options:[
-    { id:'tarsele150', name:'IKEA TARSELE · chiuso 150 × 80 · 4 sedie', build:() => diningTarsele(false) },
-    { id:'tarsele200', name:'IKEA TARSELE · aperto 200 × 80 · 6 sedie', build:() => diningTarsele(true) },
     { id:'morbylanga', name:'IKEA MÖRBYLÅNGA · rovere marrone · 140 × 85 · 4 sedie', build:diningMorbylanga },
-    { id:'maupi',      name:'Sklum Maupi · acacia e metallo crema · 180 × 90 · 4 sedie', build:diningMaupi },
-    { id:'none',       name:'Nessuno',                                  build:() => [] },
   ]},
   // Chairs are placed on the seat slots the chosen table returns: [x, table edge y, side]
   lamps:  { label:'Applique', options:[
@@ -4683,10 +4679,7 @@ const CATALOG = {
     { id:'forsand',  name:'IKEA PAX FORSAND · bianco liscio · 350 × 60 × h 236', build:() => {} },
   ]},
   chairs: { label:'Sedie', options:[
-    { id:'jolie',           name:'Sklum Jolie · ciniglia beige crema · legno naturale · 50 × 54 × h 74', build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, false, '#e7e2d9')) },
-    { id:'jolieScuro',      name:'Sklum Jolie · ciniglia marrone grano · legno scuro · 50 × 54 × h 74',  build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, true,  '#b9a894')) },
-    { id:'jolieCremaScuro', name:'Sklum Jolie · ciniglia beige crema · legno scuro · 50 × 54 × h 74',    build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, true,  '#e7e2d9')) },
-    { id:'none',            name:'Nessuna',                                                              build:() => {} },
+    { id:'jolieScuro', name:'Sklum Jolie · ciniglia marrone grano · legno scuro · 50 × 54 × h 74', build:s => placeChairs(s, -6, (x, y, r) => jolieChair(x, y, r, true, '#b9a894')) },
   ]},
   pendant: { label:'Lampadario', options:[
     { id:'amora',   name:'Westwing Amora · 3 vetri champagne + ottone · 35 × 35',        build:() => amoraPendant(887, 405, LIV_CEIL) },
@@ -4695,7 +4688,7 @@ const CATALOG = {
 function placeChairs(seats, off, draw) {
   for (const [x, edge, side] of seats || []) draw(x, edge + side * off, side < 0 ? Math.PI : 0, side);
 }
-const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraBeige', tvStand:'alvar', coffee:'none', rugColor:'orig', dining:'tarsele150', chairs:'jolie', chairColor:'jolieCrema', mirrorHandle:'gold', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'bianco', nightstands:'gabrielle', wardrobe:'forsand' };
+const DEFAULT_CHOICE = { sofa:'kivik', sofaColor:'tallmyraBeige', tvStand:'alvar', coffee:'none', rugColor:'orig', dining:'morbylanga', chairs:'jolieScuro', chairColor:'jolieGranoScuro', mirrorHandle:'gold', gres:'viola', sink:'white', tap:'black', lamps:'bayona', pendant:'amora', bed:'lorea160', bedColor:'salvia', bedWall:'bianco', nightstands:'gabrielle', wardrobe:'forsand' };
 const CHOICE = { ...DEFAULT_CHOICE };
 // restore the last selection on this device; any missing or no-longer-valid value falls back to the default
 try {
