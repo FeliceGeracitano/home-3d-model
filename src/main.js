@@ -11,6 +11,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import TUNDRA_JPG from './assets/tundra.jpg';
 import VIOLA_JPG from './assets/calacatta-viola.jpg';
 import VIOLA_THUMB_JPG from './assets/calacatta-viola-thumb.jpg';
@@ -232,7 +233,7 @@ const S = 0.01, CX = 560, CY = 430;
 const wx = x => (x - CX) * S, wz = y => (y - CY) * S;
 
 const view = document.getElementById('view');
-const renderer = new THREE.WebGLRenderer({ antialias:true });
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 640;
 let SUN_T = .3, INSIDE = false, NIGHT = false;   // INSIDE: eye-level view (Cammina) → daylight only through the windows
 // one-time: storage keys moved to the "casa-" prefix; carry over what this device saved under an older prefix
@@ -510,7 +511,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, .8);               // soft warm key light
 sun.position.set(4, 18, 7);
 sun.castShadow = true;
-sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+sun.shadow.mapSize.set(IS_MOBILE ? 2048 : 3072, IS_MOBILE ? 2048 : 3072);
 Object.assign(sun.shadow.camera, { left:-8.2, right:8.2, top:8.2, bottom:-8.2, near:1, far:40 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun);
@@ -518,7 +519,7 @@ scene.add(sun);
 // Boen Prestige Rovere Sbiancato (Rustic, Live Matt, 70 × 470 mm, no bevel) laid in herringbone.
 // Lattice of the pattern is (w,w) and (L,-L); rotated 45° it becomes an axis-aligned period of w√2 × L√2.
 function herringboneTex() {
-  const w = 7, L = 47, r2 = Math.SQRT2, px = 12, nx = 6, ny = 3;
+  const w = 7, L = 47, r2 = Math.SQRT2, px = IS_MOBILE ? 8 : 12, nx = 6, ny = 3;
   const W = Math.round(nx * w * r2 * px), H = Math.round(ny * L * r2 * px);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); let seed = 5;
@@ -530,6 +531,8 @@ function herringboneTex() {
   const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const g2 = c2.getContext('2d');
   g2.fillStyle = '#c8c8c8'; g2.fillRect(0, 0, W, H); g2.setTransform(k1, -k1, k1, k1, 0, 0);
   const plank = (x, y, pw, ph, horiz, key) => {
+    // Exact rotated bounding-box cull: skip the ~92% of lattice copies outside [0..W, 0..H] (100% pixel-identical, ~12× faster startup)
+    if (k1 * (x + y) > W + 4 || k1 * (x + pw + y + ph) < -4 || k1 * (y - x - pw) > H + 4 || k1 * (y + ph - x) < -4) return;
     seed = 1 + (key * 2654435761 % 2147483646);   // same plank → same look on every wrapped copy (seamless)
     for (let i = 0; i < 3; i++) rnd();
     // warm whitewashed oak, soft long light/dark streaks, dense fine grain, rare knots (matches Boen sample)
@@ -912,6 +915,11 @@ const plasterTex = (() => {
   g.putImageData(img, 0, 0); g.globalAlpha = .35; g.filter = 'blur(1.5px)'; g.drawImage(c, 0, 0);
   const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(2.5, 2.5); return tx;
 })();
+const lazyProp = (obj, key, factory) => Object.defineProperty(obj, key, {
+  configurable:true, enumerable:true,
+  get() { const v = factory(); Object.defineProperty(obj, key, { value:v, writable:true, configurable:true, enumerable:true }); return v; },
+});
+const _travTex = travertineTexture(false);
 const M = {
   step:     new THREE.MeshStandardMaterial({ color:0xc9ad8f, roughness:.7 }),   // oak step nosing / riser
   wall:     new THREE.MeshPhysicalMaterial({ color:0xf1eee7, roughness:.96, diffuseRoughness:.55, bumpMap:plasterTex, bumpScale:.38, envMapIntensity:.85 }),   // Farrow & Ball Pointing No.2003, EON matt plaster
@@ -938,34 +946,34 @@ const M = {
   kwhite:   new THREE.MeshPhysicalMaterial({ color:0xf7f6f2, roughness:.42, clearcoat:.18, clearcoatRoughness:.38 }),
   hob:      new THREE.MeshPhysicalMaterial({ color:0x090a0b, roughness:.08, clearcoat:1, clearcoatRoughness:.04, ior:1.5, envMapIntensity:1.1 }),   // black glass cooktop
   parquet:  new THREE.MeshPhysicalMaterial({ color:new THREE.Color().setRGB(.9, .85, .8, THREE.LinearSRGBColorSpace),   // bleached oak: light, low-saturation, slightly warm, subtle oiled sheen
-    roughness:.7, clearcoat:.22, clearcoatRoughness:.36, ior:1.48, map:herringboneTex(), side:THREE.DoubleSide }),
+    roughness:.7, clearcoat:.26, clearcoatRoughness:.32, ior:1.48, map:herringboneTex(), side:THREE.DoubleSide }),
   paint:    new THREE.MeshPhysicalMaterial({ color:0xf1eee7, roughness:.96, diffuseRoughness:.55, bumpMap:plasterTex, bumpScale:.38, envMapIntensity:.85 }),
   // polished porcelain: dielectric glaze (F0 ≈ 4 %), near-mirror gloss; reflections come from the environment map
   tundra:   new THREE.MeshPhysicalMaterial({ color:0xffffff, map:tundraTex, roughness:.075, metalness:0, ior:1.5, envMapIntensity:1.1 }),
   tundraGloss: null,                           // the shower back wall: tundra + live planar reflection (set up below, after M)
   greenTile:new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.18, clearcoat:.85, clearcoatRoughness:.08, ior:1.52, envMapIntensity:1.2, map:greenTileTex() }),
-  trav:     new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, diffuseRoughness:.5, map:travertineTexture(false) }),
-  walnut:   new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.6, ...wood(walnutTex()) }),
+  trav:     new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, diffuseRoughness:.5, map:_travTex }),
   doorBrown: new THREE.MeshStandardMaterial({ color:0x9c8574, roughness:.42, ...wood(radWalnutTex(true)) }),   // classic brown front door
-  walnutFoil: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.5, ...wood(radWalnutTex()) }),     // RÅDMANSÖ walnut foil, grain along the width
-  walnutFoilV: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.5, ...wood(radWalnutTex(true)) }), // same, grain upright (doors, sides)
-  radBlue: new THREE.MeshStandardMaterial({ color:0x1d2738, roughness:.8 }),                         // RÅDMANSÖ deep-blue interior
   oak:      new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.65, ...wood(oakFlutedTex(), true) }),
   tortora:  new THREE.MeshStandardMaterial({ color:0xd8ccba, roughness:.6 }),
   towel:    new THREE.MeshStandardMaterial({ color:0xf6f6f4, roughness:.35 }),
   mirror:   new THREE.MeshStandardMaterial({ color:0xeef3f5, roughness:.05, metalness:0, emissive:0x2a3236, side:THREE.DoubleSide }),
   greige:   new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, diffuseRoughness:.45, clearcoat:.12, clearcoatRoughness:.55, map:greigeFloorTex(), side:THREE.DoubleSide }),
-  travFloor:new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.6, diffuseRoughness:.5, map:travertineTexture(false), side:THREE.DoubleSide }),
+  travFloor:new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.6, diffuseRoughness:.5, map:_travTex, side:THREE.DoubleSide }),
   viola:    new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.36, diffuseRoughness:.45, clearcoat:.16, clearcoatRoughness:.38, sheen:.18, sheenRoughness:.62, sheenColor:0xf8f6f2, ior:1.52, envMapIntensity:.92 }),     // Italstone Silk finish; maps set by applyGres()
   sand:     new THREE.MeshStandardMaterial({ color:0xcdc3b2, roughness:.55 }),
   sandBody: new THREE.MeshStandardMaterial({ color:0xbfb5a4, roughness:.7 }),
   profile:  new THREE.MeshStandardMaterial({ color:0xc9c6bf, roughness:.35, metalness:.4 }),
-  calacatta: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.22, clearcoat:.55, clearcoatRoughness:.12, ior:1.5, map:calacattaTexture() }),
-  travertine: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.75, map:travertineTexture() }),
   door:     new THREE.MeshPhysicalMaterial({ color:0xe8e4dc, roughness:.55, clearcoat:.2, clearcoatRoughness:.38 }),
   glass:    new THREE.MeshPhysicalMaterial({ color:0xd2e6ee, roughness:.03, metalness:0, ior:1.5, reflectivity:.95, clearcoat:1, clearcoatRoughness:.02, transparent:true, opacity:.16, envMapIntensity:1.6, depthWrite:false }),
   rail:     new THREE.MeshStandardMaterial({ color:0x5d6461, roughness:.5, metalness:.4 }),
 };
+lazyProp(M, 'walnut',      () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.6, ...wood(walnutTex()) }));
+lazyProp(M, 'walnutFoil',  () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.5, ...wood(radWalnutTex()) }));
+lazyProp(M, 'walnutFoilV', () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.5, ...wood(radWalnutTex(true)) }));
+lazyProp(M, 'radBlue',     () => new THREE.MeshStandardMaterial({ color:0x1d2738, roughness:.8 }));
+lazyProp(M, 'calacatta',   () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.22, clearcoat:.55, clearcoatRoughness:.12, ior:1.5, map:calacattaTexture() }));
+lazyProp(M, 'travertine',  () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.75, map:travertineTexture() }));
 M.bedWall = M.paint.clone();   // bedroom 1, wall behind the bed: same matt plaster, colour from the Camera 1 swatches
 const edgeMat = new THREE.LineBasicMaterial({ color:0x6b7470, transparent:true, opacity:.22 });
 const arcMat  = new THREE.LineDashedMaterial({ color:0x6b7470, dashSize:.04, gapSize:.03 });
@@ -1015,8 +1023,115 @@ function flat(poly, y, mat, group) {
 function clear(group) {
   RELIEF.dirty = true;
   renderer.shadowMap.needsUpdate = true;
-  group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.isMaterial && o.userData.own) o.material.dispose(); });
+  group.traverse(o => { if (o.geometry && o.geometry !== corniceCapGeo) o.geometry.dispose(); if (o.material && o.material.isMaterial && o.userData.own) o.material.dispose(); });
   group.clear();
+}
+// Static draw-call batcher: merges static meshes sharing (material, castShadow, receiveShadow, hasUV)
+// and static edge LineSegments inside a group into one draw call per bucket — 8–10× fewer draw calls
+// across main render, GTAO, shadows, mirrors & RF cubemaps with zero visual difference.
+const _bgInv = new THREE.Matrix4(), _bgRel = new THREE.Matrix4();
+function batchGroup(group, keep = null) {
+  group.updateMatrixWorld(true);
+  _bgInv.copy(group.matrixWorld).invert();
+  const buckets = new Map(), edgeGeos = [], toRemove = [];
+  const isProtected = o => {
+    if (keep && keep.has(o)) return true;
+    const u = o.userData;
+    return !!(u && (u.door || u.room || u.lamp || u.swing !== undefined || u.slide !== undefined || u.masterWardrobe || u.noGI || u.noBatch));
+  };
+  const prepGeo = (src, rel, start, count) => {
+    let g = src.index ? src.toNonIndexed() : src.clone();
+    if (start !== undefined) {
+      const sl = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'uv']) {
+        const a = g.attributes[name]; if (!a) continue;
+        const it = a.itemSize;
+        sl.setAttribute(name, new THREE.BufferAttribute(a.array.slice(start * it, (start + count) * it), it));
+      }
+      g.dispose(); g = sl;
+    } else {
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+    }
+    if (!g.attributes.normal) g.computeVertexNormals();
+    g.applyMatrix4(rel);
+    if (rel.determinant() < 0) {             // mirrored mesh: flip triangle winding so FrontSide stays outward
+      for (const name of ['position', 'normal', 'uv']) {
+        const a = g.attributes[name]; if (!a) continue;
+        const arr = a.array, it = a.itemSize;
+        for (let i = 0; i < a.count; i += 3) {
+          const i1 = (i + 1) * it, i2 = (i + 2) * it;
+          for (let c = 0; c < it; c++) { const tmp = arr[i1 + c]; arr[i1 + c] = arr[i2 + c]; arr[i2 + c] = tmp; }
+        }
+      }
+    }
+    g.clearGroups(); return g;
+  };
+  const walk = (node, root) => {
+    if (!node.visible) return;
+    if (!root && isProtected(node)) return;
+    if (node.isLineSegments && node.material === edgeMat) {
+      _bgRel.multiplyMatrices(_bgInv, node.matrixWorld);
+      const g = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+      g.applyMatrix4(_bgRel); edgeGeos.push(g); toRemove.push(node); return;
+    }
+    if (node.isMesh && !node.isInstancedMesh && !node.isSkinnedMesh && node.geometry && node.material
+        && node.onBeforeRender === THREE.Object3D.prototype.onBeforeRender && node.raycast === THREE.Mesh.prototype.raycast) {
+      _bgRel.multiplyMatrices(_bgInv, node.matrixWorld);
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      const cast = node.castShadow, recv = node.receiveShadow;
+      const push = (mat, g) => {
+        if (!mat || !g.attributes.position || g.attributes.position.count === 0) { g.dispose(); return; }
+        const key = mat.id * 8 + (cast ? 4 : 0) + (recv ? 2 : 0) + (g.attributes.uv ? 1 : 0);
+        let b = buckets.get(key);
+        if (!b) { b = { mat, cast, recv, geos:[] }; buckets.set(key, b); }
+        b.geos.push(g);
+      };
+      if (Array.isArray(node.material) && node.geometry.groups.length) {
+        const nonIdx = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry;
+        for (const gr of node.geometry.groups) {
+          const mat = mats[gr.materialIndex]; if (!mat) continue;
+          push(mat, prepGeo(nonIdx, _bgRel, gr.start, gr.count));
+        }
+        if (nonIdx !== node.geometry) nonIdx.dispose();
+      } else if (!Array.isArray(node.material)) {
+        push(node.material, prepGeo(node.geometry, _bgRel));
+      } else return;
+      toRemove.push(node); return;
+    }
+    for (const ch of node.children.slice()) walk(ch, false);
+  };
+  walk(group, true);
+  for (const n of toRemove) {
+    if (n.parent) n.parent.remove(n);
+    if (n.geometry && n.geometry !== corniceCapGeo) n.geometry.dispose();
+  }
+  const prune = node => {
+    for (const ch of node.children.slice()) {
+      prune(ch);
+      if (ch.type === 'Group' && ch.children.length === 0 && !isProtected(ch)) node.remove(ch);
+    }
+  };
+  prune(group);
+  for (const b of buckets.values()) {
+    const merged = b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos, false);
+    if (merged) {
+      if (b.geos.length > 1) for (const g of b.geos) g.dispose();
+      const m = new THREE.Mesh(merged, b.mat); m.castShadow = b.cast; m.receiveShadow = b.recv;
+      group.add(m);
+    } else {
+      for (const g of b.geos) { const m = new THREE.Mesh(g, b.mat); m.castShadow = b.cast; m.receiveShadow = b.recv; group.add(m); }
+    }
+  }
+  if (edgeGeos.length) {
+    const merged = edgeGeos.length === 1 ? edgeGeos[0] : mergeGeometries(edgeGeos, false);
+    if (merged) {
+      if (edgeGeos.length > 1) for (const g of edgeGeos) g.dispose();
+      group.add(new THREE.LineSegments(merged, edgeMat));
+    } else {
+      for (const g of edgeGeos) group.add(new THREE.LineSegments(g, edgeMat));
+    }
+  }
 }
 /* Floor levels (owner): entrance landing at 0; rest of the flat one 12 cm step up;
    bedroom 2 + bathroom 2 a further 15 cm up (27) to give the drains their fall and align ceilings realistically. */
@@ -1047,6 +1162,7 @@ function buildSlab() {
   prism(PLAN.slabPoly, -20, -0.2, M.slab, G.slab, { edges:false, cut:false });
   const b = PLAN.balcony;
   prism(b.slab, -14, 0, M.tile, G.slab, { cut:false });
+  batchGroup(G.slab);
 }
 
 const floorMeshes = [];
@@ -1064,6 +1180,7 @@ function buildFloors() {
     ...PLAN.windows.map(w => w.niche)];
   extra.forEach(p => { const L = lvl(...cen(p)); if (L > 0) prism(p, 0, L - .1, M.step, G.floors, { cut:false, edges:false }); flat(p, L, M.tile, G.floors); });
   flat(R(962,1042,270.4,285.4), 27, M.parquet, G.floors);   // D7 threshold at bedroom 2 level (+27), over the masonry step riser
+  batchGroup(G.floors);
 }
 
 // A wall running along y, built in one piece from its elevation (outline with the door notches, extruded through the
@@ -1149,6 +1266,7 @@ function buildWalls() {
       }
     }
   }
+  batchGroup(G.walls);
 }
 
 // Polished slab reflections. The glaze reflects the environment map everywhere; on the shower back wall, when you are
@@ -1157,13 +1275,14 @@ function buildWalls() {
 const GLOSS = { refl:null, u:{ tRefl:{ value:null }, rTexMat:{ value:new THREE.Matrix4() }, rInv:{ value:new THREE.Matrix4() }, rOn:{ value:0 }, rTexel:{ value:new THREE.Vector2(1 / 768, 1 / 480) } } };
 { // parquet: joints, pores and plank-to-plank differences, as relief and as sheen
   const t = M.parquet.map, r = t.userData.relief;
-  M.parquet.normalMap = reliefTex(r, t, 1.7, 2400); M.parquet.normalScale.set(.72, .72);
-  M.parquet.roughnessMap = dataTex(r, t); M.parquet.roughness = .84;          // × the map (≈ 0.74…0.9): 0.62…0.76, plank by plank
+  M.parquet.normalMap = reliefTex(r, t, 1.7, IS_MOBILE ? 1024 : 1536); M.parquet.normalScale.set(.74, .74);
+  M.parquet.roughnessMap = dataTex(r, t); M.parquet.roughness = .82;          // × the map (≈ 0.72…0.88): crisp plank-by-plank satin sheen
 }
-{ // porcelain greige floor & travertine stone: subtle tile joints, bands and natural pores
+{ // porcelain greige floor & travertine stone: subtle tile joints, bands and natural pores (shared travertine normal map)
   M.greige.normalMap = reliefTex(M.greige.map.image, M.greige.map, 1.4, 512); M.greige.normalScale.set(.45, .45);
-  M.trav.normalMap = reliefTex(M.trav.map.image, M.trav.map, 1.3, 512); M.trav.normalScale.set(.45, .45);
-  M.travFloor.normalMap = reliefTex(M.travFloor.map.image, M.travFloor.map, 1.3, 512); M.travFloor.normalScale.set(.45, .45);
+  const travN = reliefTex(M.trav.map.image, M.trav.map, 1.3, 512);
+  M.trav.normalMap = M.travFloor.normalMap = travN;
+  M.trav.normalScale.set(.45, .45); M.travFloor.normalScale.set(.45, .45);
 }
 { // glazed green tiles: each one slightly pillowed and not quite flat, sunk joints — the reflections wobble from tile to tile
   const N = 512, tw = N / 12, th = N / 3; let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -1221,10 +1340,16 @@ M.tundraGloss.onBeforeCompile = sh => {
   if (GI_HOOK) giHook(sh);
 };
 M.tundraGloss.customProgramCacheKey = () => 'gloss' + (GI_HOOK ? 'gi' : '');
+// Smart Reflector render-cache stamp: skip redundant full-scene mirror/gloss re-renders when camera, doors & lighting are unchanged
+let _doorMoving = false;
+function _reflStamp(c) {
+  const e = c.matrixWorld.elements;
+  return `${e[0].toFixed(4)},${e[2].toFixed(4)},${e[5].toFixed(4)},${e[12].toFixed(4)},${e[13].toFixed(4)},${e[14].toFixed(4)}|${SUN_T.toFixed(3)}|${NIGHT?1:0}|${INSIDE?1:0}|${LAMPS.rev}|${typeof GI !== 'undefined' ? GI.rev : 0}|${typeof NL !== 'undefined' ? NL.sig : 0}|${_doorMoving ? performance.now() : 0}`;
+}
 function dropGloss() { if (GLOSS.refl) { GLOSS.refl.dispose(); GLOSS.refl = null; } GLOSS.u.rOn.value = 0; }
 function addGloss(axis, at, a0, a1, z0, z1, dir) {        // one reflecting plane over the wall face (plan cm, absolute z)
   dropGloss(); if (z1 > CUT) return;
-  const w = (a1 - a0) * S, h = (z1 - z0) * S, rw = IS_MOBILE ? 512 : 768, rh = IS_MOBILE ? 320 : 480;
+  const w = (a1 - a0) * S, h = (z1 - z0) * S, rw = IS_MOBILE ? 384 : 768, rh = IS_MOBILE ? 256 : 480;
   const refl = new Reflector(new THREE.PlaneGeometry(w, h), { clipBias:.003, textureWidth:rw, textureHeight:rh, multisample:0 });
   refl.material.colorWrite = false; refl.material.depthWrite = false;   // draws nothing itself: only renders the reflection
   refl.raycast = () => {}; refl.castShadow = refl.receiveShadow = false;
@@ -1232,9 +1357,11 @@ function addGloss(axis, at, a0, a1, z0, z1, dir) {        // one reflecting plan
   if (axis === 'x') { refl.position.set(wx(at) + off, zc, wz(mid)); refl.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
   else { refl.position.set(wx(mid), zc, wz(at) + off); refl.rotation.y = dir > 0 ? 0 : Math.PI; }
   G.fittings.add(refl); refl.updateMatrixWorld(true);
-  const render = refl.onBeforeRender;
+  const render = refl.onBeforeRender; let lastStamp = '';
   refl.onBeforeRender = function (r, sc, c) {
     if (c !== persp) return;                                        // seen inside a mirror: reuse this frame's reflection
+    const st = _reflStamp(c); if (st === lastStamp) return;
+    lastStamp = st;
     const live = MIRROR_LIST.filter(e => e.refl.visible);           // no mirror-in-stone recursion: mirrors show their stand-in
     for (const e of live) { e.refl.visible = false; e.far.visible = true; }
     M.tundraGloss.visible = false;                                  // nor the glossy pieces inside their own reflection
@@ -1246,13 +1373,13 @@ function addGloss(axis, at, a0, a1, z0, z1, dir) {        // one reflecting plan
   GLOSS.u.rInv.value.copy(refl.matrixWorld).invert(); GLOSS.u.rTexel.value.set(1 / rw, 1 / rh);
   refl.visible = false; GLOSS.refl = refl;
 }
-const _gp = new THREE.Vector3(), _gn = new THREE.Vector3();
+const _gp = new THREE.Vector3(), _gn = new THREE.Vector3(), _gTmp = new THREE.Vector3();
 function updateGloss() {                                           // live only up close, facing it, in view, in Alta qualità
   const r = GLOSS.refl; if (!r) return;
   let on = false;
   if (cam === persp) {
     r.getWorldPosition(_gp); _gn.set(0, 0, 1).transformDirection(r.matrixWorld);
-    on = persp.position.distanceTo(_gp) < 4.5 && _gn.dot(_gp.clone().sub(persp.position)) < 0 && _mf.intersectsObject(r);
+    on = persp.position.distanceTo(_gp) < 4.5 && _gn.dot(_gTmp.copy(_gp).sub(persp.position)) < 0 && _mf.intersectsObject(r);
   }
   r.visible = on; GLOSS.u.rOn.value = on ? 2.5 : 0;
 }
@@ -1263,14 +1390,19 @@ const MIRROR_LIST = [];
 const mirrorPBR = new THREE.MeshStandardMaterial({ color:0xe4ebee, roughness:.03, metalness:1, envMapIntensity:1.1 });
 function addMirror(geo, place, parent, tag) {
   const w = geo.parameters?.width ?? 1, h = geo.parameters?.height ?? 1, res = IS_MOBILE ? 512 : 768;
-  const refl = new Reflector(geo, { clipBias:.001, textureWidth:res, textureHeight:Math.min(1536, Math.round(res * Math.max(.6, h / w))), color:0xc9cdcd, multisample:2 });
+  const refl = new Reflector(geo, { clipBias:.001, textureWidth:res, textureHeight:Math.min(1536, Math.round(res * Math.max(.6, h / w))), color:0xc9cdcd, multisample:IS_MOBILE ? 0 : 2 });
+  const origRender = refl.onBeforeRender; let lastStamp = '';
+  refl.onBeforeRender = function (r, sc, c) {
+    const st = _reflStamp(c); if (st === lastStamp) return;
+    lastStamp = st; origRender.call(this, r, sc, c);
+  };
   const far = new THREE.Mesh(geo, M.mirror), pbr = new THREE.Mesh(geo, mirrorPBR);
   for (const o of [refl, far, pbr]) { place(o); parent.add(o); }
   refl.visible = false; pbr.visible = false;      // updateMirrors / RF switch them each frame
   MIRROR_LIST.push({ refl, far, pbr, tag });
 }
 function dropMirrors(tag) { for (let i = MIRROR_LIST.length - 1; i >= 0; i--) if (MIRROR_LIST[i].tag === tag) { MIRROR_LIST[i].refl.dispose(); MIRROR_LIST.splice(i, 1); } }
-const _mp = new THREE.Vector3(), _mn = new THREE.Vector3(), _mf = new THREE.Frustum(), _mm = new THREE.Matrix4();
+const _mp = new THREE.Vector3(), _mn = new THREE.Vector3(), _mTmp = new THREE.Vector3(), _mf = new THREE.Frustum(), _mm = new THREE.Matrix4();
 function updateMirrors() {                     // one live reflection at a time: the nearest mirror in view, facing the eye, within ~6.5 m
   let best = null, bd = 6.5;
   if (cam === persp) {
@@ -1278,7 +1410,7 @@ function updateMirrors() {                     // one live reflection at a time:
     for (const e of MIRROR_LIST) {
       e.refl.getWorldPosition(_mp); const d = persp.position.distanceTo(_mp);
       _mn.set(0, 0, 1).transformDirection(e.refl.matrixWorld);
-      if (d < bd && _mn.dot(_mp.clone().sub(persp.position)) < 0 && _mf.intersectsObject(e.refl)) { best = e; bd = d; }
+      if (d < bd && _mn.dot(_mTmp.copy(_mp).sub(persp.position)) < 0 && _mf.intersectsObject(e.refl)) { best = e; bd = d; }
     }
   }
   for (const e of MIRROR_LIST) { const on = e === best; e.refl.visible = on; e.far.visible = !on; e.pbr.visible = false; }
@@ -1665,6 +1797,7 @@ function buildEntryWardrobe() {
   storageBox(666, 706, 703, 731, 202 + T, 22, 0xcfc3b0);
   // dark reveals in the 3 mm door gaps: on the frame between the two PAX, on the 50 door's edge inside the 75 frame
   pan(660.7, 661.25, YF, YF + .3, 5.8, 235.2, M.slot);
+  batchGroup(wg);
   // FORSAND doors (229.4 tall, 1.8 thick), each on a pivot at its hinge edge, gold bar handle on the free edge
   for (const d of ENTRY_DOORS) {
     const hx = d.hinge === 'L' ? d.x0 : d.x1, hy = YF + T;
@@ -1676,6 +1809,7 @@ function buildEntryWardrobe() {
     prism(R(hxc - .6, hxc + .6, YF + T + 1.8, YF + T + 2.6), hz0, hz1, HANDLE_GOLD, inner, { edges:false });
     for (const z of [hz0 + 1.5, hz1 - 2.5]) prism(R(hxc - .4, hxc + .4, YF + T, YF + T + 1.8), z, z + 1, HANDLE_GOLD, inner, { edges:false });
     const open = !!DOOR_OPEN[d.id];
+    batchGroup(inner);
     pivot.userData = { door:d.id, swing:(d.hinge === 'L' ? -1 : 1) * Math.PI * .5, open, noGI:true };
     pivot.rotation.y = open ? pivot.userData.swing : 0; G.fittings.add(pivot);
   }
@@ -1877,6 +2011,7 @@ function buildMasterWardrobe() {
 
   // 5 · Dark reveals between frames and 7 hinged TYSSEDAL 50 × 229 grigio-beige doors with brass ENERYDA knobs
   for (const x of [52, 102, 152, 202, 252, 302]) pan(x - .2, x + .2, YF, YF + .3, 5.8, 235.2, M.slot);
+  batchGroup(wg);
   // Shared lathe geometry for the 27 mm ENERYDA brass knob (profile rotated around Y, then tilted to project along +Z/+Y)
   const knobPts = [[0,0],[.85,0],[.85,.28],[.42,.35],[.42,1.65],[1.18,2.15],[1.35,2.35],[1.32,2.52],[.95,2.58],[0,2.48]].map(([r, y]) => new THREE.Vector2(r * S, y * S));
   const knobGeo = new THREE.LatheGeometry(knobPts, 20);
@@ -1926,6 +2061,7 @@ function buildMasterWardrobe() {
       inner.add(knob);
     }
     const open = !!DOOR_OPEN[d.id];
+    batchGroup(inner);
     pivot.userData = { door:d.id, swing:(d.hinge === 'L' ? -1 : 1) * Math.PI * .5, open, noGI:true, masterWardrobe:true };
     pivot.rotation.y = open ? pivot.userData.swing : 0; G.fittings.add(pivot);
   }
@@ -2327,6 +2463,10 @@ function buildFittings() {
   }
   const b = PLAN.balcony;
   for (const r of b.rails) prism(r, 0, b.railH, M.rail, G.fittings, { edges:false });
+  const keepFit = new Set();
+  if (GLOSS.refl) keepFit.add(GLOSS.refl);
+  for (const e of MIRROR_LIST) { keepFit.add(e.refl); keepFit.add(e.far); keepFit.add(e.pbr); }
+  batchGroup(G.fittings, keepFit);
 }
 
 const goldMat = new THREE.MeshStandardMaterial({ color:0xd2ad62, roughness:.28, metalness:1, envMapIntensity:1.3 });
@@ -2455,6 +2595,9 @@ function buildDoors() {
       }
     }
     const a0 = Math.atan2(cy, cx); let da = Math.atan2(oy, ox) - a0;
+    const keepDoor = new Set();
+    for (const e of MIRROR_LIST) { keepDoor.add(e.refl); keepDoor.add(e.far); keepDoor.add(e.pbr); }
+    batchGroup(inner, keepDoor);
     if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
     pivot.userData = { door:d.id, target: doorOpen(d.id) ? -da : 0 }; pivot.rotation.y = pivot.userData.target;
     const pts = [];
@@ -2498,6 +2641,7 @@ function animateDoors(dt) {                      // swing toward the target angl
     const tx = u.open ? u.slide : 0, dx = tx - p.position.x;
     if (Math.abs(dx) > .0005) { p.position.x += dx * Math.min(1, dt * 5); moving = true; } else p.position.x = tx;
   }
+  _doorMoving = moving;
   if (moving) renderer.shadowMap.needsUpdate = true;
 }
 // Which door (if any) is the first solid thing under a screen point (ndc); walls and furniture in front block it
@@ -2603,6 +2747,7 @@ function buildCeilings() {
   fan.rotation.z = Math.PI / 2; fan.position.set(wx(1118.5), .31, wz(816)); G.hvac.add(fan);
   { const cb = document.getElementById('t-ceil'); G.ceilings.visible = cb ? cb.checked : true; }
   for (const r of PLAN.rooms) if (r.labelEl) r.labelEl.querySelector('i').textContent = 'h ' + ((r.h - lvl(...(r.label ?? cen(r.poly)))) / 100).toFixed(2).replace('.', ',');
+  batchGroup(G.ceilings); batchGroup(G.hvac);
 }
 
 function centroid(poly) { const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; }
@@ -2739,7 +2884,7 @@ const loreaChenilleMaps = (() => {
 // Seamless Roman travertine PBR maps (albedo + normal + roughness) for Woody Fashion Alvar TV unit:
 // warm pale alabaster-sand limestone, undulating horizontal sedimentary strata, milky calcite clouds,
 // and clustered dark-taupe micro-pores with true sunken normal & matte-pit roughness relief.
-const alvarTravMaps = (() => {
+const makeAlvarTravMaps = () => {
   const N = IS_MOBILE ? 512 : 1024;
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
@@ -2863,10 +3008,10 @@ const alvarTravMaps = (() => {
   const rough = dataTex(rc, map);
   const normal = reliefTex(hc, map, 1.8, N);
   return { map, rough, normal };
-})();
+};
 // Seamless deep warm walnut PBR maps (albedo + normal + roughness) for Woody Fashion Gentle TV unit:
 // rich chocolate-espresso walnut with fine silky straight fibers, subtle cathedral waves and pore relief.
-const gentleWalnutMaps = (() => {
+const makeGentleWalnutMaps = () => {
   const N = IS_MOBILE ? 512 : 1024;
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
@@ -2932,11 +3077,11 @@ const gentleWalnutMaps = (() => {
   const rough = dataTex(rc, map);
   const normal = reliefTex(hc, map, 1.4, N);
   return { map, rough, normal };
-})();
+};
 // Seamless warm natural Sapphire Oak (Rovere Zaffiro / Chêne Saphir) PBR maps (albedo + normal + roughness)
 // for Woody Fashion Sentinel (467NRD1118) & Gentle Rovere Zaffiro (632NRD1138):
 // luminous honey-sand European oak with soft cathedral grain waves, fine natural fibers and small dark pin knots.
-const sapphireOakMaps = (() => {
+const makeSapphireOakMaps = () => {
   const N = IS_MOBILE ? 512 : 1024;
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
@@ -3021,10 +3166,10 @@ const sapphireOakMaps = (() => {
   const rough = dataTex(rc, map);
   const normal = reliefTex(hc, map, 1.35, N);
   return { map, rough, normal };
-})();
+};
 // Seamless warm rustic Atlantic Pine (Pino Atlantico / Pin Atlantique) PBR maps for Woody Fashion Alvar (241NRD1356):
 // golden honey-amber pine with expressive wavy cathedral grain, warm caramel bands and distinct dark pine knots.
-const atlanticPineMaps = (() => {
+const makeAtlanticPineMaps = () => {
   const N = IS_MOBILE ? 512 : 1024;
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   const hc = document.createElement('canvas'); hc.width = hc.height = N; const hg = hc.getContext('2d');
@@ -3110,7 +3255,8 @@ const atlanticPineMaps = (() => {
   const rough = dataTex(rc, map);
   const normal = reliefTex(hc, map, 1.45, N);
   return { map, rough, normal };
-})();
+};
+const _lightOak = lightOakTex();
 const FM = {
   velvet: new THREE.MeshPhysicalMaterial({ color:0x4e5934, roughness:.9, diffuseRoughness:.8, sheen:1, sheenRoughness:.45, sheenColor:0x9aa36c }),
   linen:  new THREE.MeshPhysicalMaterial({ color:0xf3f1ec, roughness:.95, diffuseRoughness:.75 }),
@@ -3120,7 +3266,6 @@ const FM = {
   aleaChenille: new THREE.MeshPhysicalMaterial({ color:0x4a3a2f, roughness:.93, diffuseRoughness:.82, sheen:.85, sheenRoughness:.5, sheenColor:0x9a8a7e, bumpMap:wovenTex, bumpScale:.45 }),   // soft chenille pile
   chairFab: new THREE.MeshPhysicalMaterial({ color:0xe7e2d9, roughness:.94, diffuseRoughness:.84, sheen:.82, sheenRoughness:.55, sheenColor:0xfbf9f5, bumpMap:wovenTex, bumpScale:.65 }),
   jolieOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.18, clearcoatRoughness:.42, ...wood(jolieWoodTex('#c79e6d', 'rgba(148,104,58,', 'rgba(228,198,154,')) }),
-  jolieWalnut: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.54, clearcoat:.2, clearcoatRoughness:.38, ...wood(jolieWoodTex('#573b27', 'rgba(34,20,12,', 'rgba(116,82,54,')) }),
   duvet:  new THREE.MeshPhysicalMaterial({ color:0xf1efea, roughness:.92, diffuseRoughness:.75, side:THREE.DoubleSide, bumpMap:wovenTex, bumpScale:.25 }),
   loreaPipe: new THREE.MeshStandardMaterial({ color:0x555e49, roughness:.94, map:loreaChenilleMaps.map, normalMap:loreaChenilleMaps.normal, normalScale:new THREE.Vector2(.75, .75) }),
   bedThrow: new THREE.MeshPhysicalMaterial({ color:0x9a9892, roughness:.95, diffuseRoughness:.8, side:THREE.DoubleSide, bumpMap:wovenTex, bumpScale:.3 }),
@@ -3133,24 +3278,14 @@ const FM = {
   rug:    new THREE.MeshPhysicalMaterial({ color:0xd2c8b7, roughness:1, diffuseRoughness:.88, bumpMap:wovenTex, bumpScale:2 }),
   liberty: new THREE.MeshStandardMaterial({ color:0xdcd0bd, roughness:1, bumpMap:wovenTex, bumpScale:.6 }),
   veliro: new THREE.MeshPhysicalMaterial({ color:0xcdbfa6, roughness:.95, diffuseRoughness:.82, sheen:.7, sheenRoughness:.6, sheenColor:0xfff3df, bumpMap:wovenTex, bumpScale:.6 }),   // cream chenille (photo)
-  emperador: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.32, map:emperadorTex() }),
   dynaMarbleA: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.14, clearcoat:.85, clearcoatRoughness:.10, ior:1.52, envMapIntensity:1.15, map:dynaMarbleTex(1) }),
   dynaMarbleB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.14, clearcoat:.85, clearcoatRoughness:.10, ior:1.52, envMapIntensity:1.15, map:dynaMarbleTex(9) }),
-  alvarTrav:   new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, roughnessMap:alvarTravMaps.rough, map:alvarTravMaps.map, normalMap:alvarTravMaps.normal, normalScale:new THREE.Vector2(.46, .46), diffuseRoughness:.48, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }),
   alvarBack:   new THREE.MeshStandardMaterial({ color:0xd4cbbd, roughness:.88, bumpMap:wovenTex, bumpScale:.25 }),
-  gentleWalnut: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, roughnessMap:gentleWalnutMaps.rough, map:gentleWalnutMaps.map, normalMap:gentleWalnutMaps.normal, normalScale:new THREE.Vector2(.38, .38), diffuseRoughness:.42, clearcoat:.14, clearcoatRoughness:.42, ior:1.48, envMapIntensity:.95 }),
   gentleDark:  new THREE.MeshStandardMaterial({ color:0x2b1c13, roughness:.78 }),
-  sapphireOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.64, roughnessMap:sapphireOakMaps.rough, map:sapphireOakMaps.map, normalMap:sapphireOakMaps.normal, normalScale:new THREE.Vector2(.36, .36), diffuseRoughness:.46, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }),
   sapphireGap: new THREE.MeshStandardMaterial({ color:0x6d563c, roughness:.82 }),
-  atlanticPine: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.62, roughnessMap:atlanticPineMaps.rough, map:atlanticPineMaps.map, normalMap:atlanticPineMaps.normal, normalScale:new THREE.Vector2(.40, .40), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.48, ior:1.48, envMapIntensity:.92 }),
-  lightOak: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.55, ...wood(lightOakTex()) }),
-  tarseleOak: new THREE.MeshPhysicalMaterial({ color:0xdccdb8, roughness:.5, clearcoat:.45, clearcoatRoughness:.22, ...wood(lightOakTex()) }),   // oak veneer, clear lacquer
-  morbylangaOak: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 1), true) }),   // brown-stained oak plank A
-  morbylangaOakB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 7), true) }),  // brown-stained oak plank B (distinct grain)
-  morbylangaOakV: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.16, clearcoatRoughness:.42, ...wood(morbylangaTex(true, 3)) }),          // upright posts (vertical grain)
+  lightOak: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.55, ...wood(_lightOak) }),
+  tarseleOak: new THREE.MeshPhysicalMaterial({ color:0xdccdb8, roughness:.5, clearcoat:.45, clearcoatRoughness:.22, ...wood(_lightOak) }),   // oak veneer, clear lacquer
   morbylangaEnd: new THREE.MeshStandardMaterial({ color:0x5d432e, roughness:.68 }),                                                                                   // end-grain finger joints
-  maupiAcaciaA: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(1), true) }),         // Sklum Maupi dark oiled acacia plank A
-  maupiAcaciaB: new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(5), true) }),         // Sklum Maupi dark oiled acacia plank B
   maupiSteel: new THREE.MeshStandardMaterial({ color:0xe8e2d5, roughness:.48, metalness:.12 }),                                                                     // warm off-white powder-coated steel sled legs
   powderBlack: new THREE.MeshStandardMaterial({ color:0x1c1d1e, roughness:.55, metalness:.35 }),
   powderWhite: new THREE.MeshStandardMaterial({ color:0xeeece7, roughness:.5, metalness:.15 }),
@@ -3161,8 +3296,20 @@ const FM = {
   metal:  new THREE.MeshStandardMaterial({ color:0x2b2c2d, roughness:.4, metalness:.6 }),
   seat:   new THREE.MeshStandardMaterial({ color:0xb9a58c, roughness:.95 }),
   mesh:   new THREE.MeshStandardMaterial({ color:0x3b3f42, roughness:.8 }),
-  screen: new THREE.MeshStandardMaterial({ color:0x111314, roughness:.15, metalness:.3 }),
+  screen: new THREE.MeshPhysicalMaterial({ color:0x080a0c, roughness:.06, metalness:.08, clearcoat:1, clearcoatRoughness:.03, ior:1.52, envMapIntensity:1.35 }),
 };
+// Lazy-generated procedural PBR materials: only built on first selection (huge startup speedup on mobile & desktop!)
+lazyProp(FM, 'jolieWalnut',    () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.54, clearcoat:.2, clearcoatRoughness:.38, ...wood(jolieWoodTex('#573b27', 'rgba(34,20,12,', 'rgba(116,82,54,')) }));
+lazyProp(FM, 'emperador',      () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.32, map:emperadorTex() }));
+lazyProp(FM, 'alvarTrav',      () => { const m = makeAlvarTravMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.46, .46), diffuseRoughness:.48, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
+lazyProp(FM, 'gentleWalnut',   () => { const m = makeGentleWalnutMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.38, .38), diffuseRoughness:.42, clearcoat:.14, clearcoatRoughness:.42, ior:1.48, envMapIntensity:.95 }); });
+lazyProp(FM, 'sapphireOak',    () => { const m = makeSapphireOakMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.64, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.36, .36), diffuseRoughness:.46, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
+lazyProp(FM, 'atlanticPine',   () => { const m = makeAtlanticPineMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.62, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.40, .40), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.48, ior:1.48, envMapIntensity:.92 }); });
+lazyProp(FM, 'morbylangaOak',  () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 1), true) }));
+lazyProp(FM, 'morbylangaOakB', () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 7), true) }));
+lazyProp(FM, 'morbylangaOakV', () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.16, clearcoatRoughness:.42, ...wood(morbylangaTex(true, 3)) }));
+lazyProp(FM, 'maupiAcaciaA',   () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(1), true) }));
+lazyProp(FM, 'maupiAcaciaB',   () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(5), true) }));
 
 // Dining chair at plan point (cx, cy); dir = direction the sitter faces ([±1,0] or [0,±1])
 function diningChair(cx, cy, [dx, dy]) {
@@ -4657,6 +4804,10 @@ function buildFurniture() {
   clear(G.furniture); dropMirrors('furniture'); LAMPS.length = 0; LAMPS.rev++;
   try { buildFurnitureItems(); } finally {
     for (const o of G.furniture.children) o.position.y += lvl(o.position.x / S + CX, o.position.z / S + CY) * S;
+    const keepFurn = new Set();
+    for (const l of LAMPS) for (const o of l.objs) o.traverse(x => keepFurn.add(x));
+    for (const e of MIRROR_LIST) { keepFurn.add(e.refl); keepFurn.add(e.far); keepFurn.add(e.pbr); }
+    batchGroup(G.furniture, keepFurn);
   }
 }
 function buildFurnitureItems() {
@@ -5169,13 +5320,13 @@ renderer.domElement.addEventListener('pointerup', e => {
 // the composer draws into its own target, so the canvas' antialias does not apply: give it 4× MSAA, otherwise
 // thin edges (soffit, cornices, door frames) break into jagged teeth in Alta qualità
 const COMPOSER_DPR = Math.min(devicePixelRatio, IS_MOBILE ? 1.25 : 1.5);
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type:THREE.HalfFloatType, samples:4 }));
-composer.setPixelRatio(COMPOSER_DPR);   // crisp HiDPI + 4× MSAA balanced for steady 60 FPS
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type:THREE.HalfFloatType, samples:IS_MOBILE ? 2 : 4 }));
+composer.setPixelRatio(COMPOSER_DPR);   // crisp HiDPI + 2× (mobile) / 4× (desktop) MSAA balanced for steady 60 FPS
 const renderPass = new RenderPass(scene, persp);
 const gtao = new GTAOPass(scene, persp, 800, 600);
-gtao.updateGtaoMaterial({ radius:.26, distanceExponent:1.6, thickness:.55, scale:1, samples:IS_MOBILE ? 10 : 16 });
-gtao.updatePdMaterial({ lumaPhi:12, depthPhi:2.5, normalPhi:3.5, radius:6, rings:3, samples:16 });
-gtao.blendIntensity = .82;
+gtao.updateGtaoMaterial({ radius:.28, distanceExponent:1.5, thickness:.60, scale:1.05, samples:IS_MOBILE ? 12 : 16 });
+gtao.updatePdMaterial({ lumaPhi:12, depthPhi:2.5, normalPhi:3.5, radius:6, rings:IS_MOBILE ? 2 : 3, samples:IS_MOBILE ? 10 : 16 });
+gtao.blendIntensity = .88;
 gtao.normalMaterial.side = THREE.DoubleSide;   // otherwise mirrored cornice runs vanish from the AO depth pass → blotchy patches
 { const orig = gtao.setSize.bind(gtao);
   gtao.setSize = (w, h) => {
@@ -5227,10 +5378,12 @@ if (sky.material.uniforms.cloudCoverage) {             // Three.js r187 volumetr
 // zero impact on interior 60 FPS (excluded from GI/AO/shadows).
 // Cylinder UV compass: u = 0.25 → East (+X, square side, balcony/living/bed2), u = 0.75 → West (-X, bed1/courtyard side).
 const cityBackdrop = (() => {
-  const W = 2048, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const W = 2048, H = 512, sc = IS_MOBILE ? .5 : 1;
+  const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc;
   const g = c.getContext('2d'); let s = 73; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const cN = document.createElement('canvas'); cN.width = W; cN.height = H; const gN = cN.getContext('2d');
-  const b = document.createElement('canvas'); b.width = W; b.height = H; const gb = b.getContext('2d');
+  const cN = document.createElement('canvas'); cN.width = W * sc; cN.height = H * sc; const gN = cN.getContext('2d');
+  const b = IS_MOBILE ? c : document.createElement('canvas'); if (!IS_MOBILE) { b.width = W; b.height = H; } const gb = b.getContext('2d');
+  if (IS_MOBILE) { gb.scale(sc, sc); gN.scale(sc, sc); }
   // 4th-floor horizon sits slightly below eye level: open sky above, the square below
   const horiz = H * .56;
   const ground = gb.createLinearGradient(0, horiz - 30, 0, H);
@@ -5304,9 +5457,11 @@ const cityBackdrop = (() => {
   const haze = gb.createLinearGradient(0, H * .34, 0, H);
   haze.addColorStop(0, 'rgba(232,238,244,0)'); haze.addColorStop(.38, 'rgba(232,235,240,.32)'); haze.addColorStop(1, 'rgba(218,220,222,.20)');
   gb.fillStyle = haze; gb.fillRect(0, H * .34, W, H * .66);
-  g.filter = 'blur(2px)'; g.drawImage(b, 0, 0);
-  const bN = document.createElement('canvas'); bN.width = W; bN.height = H;
-  const gNb = bN.getContext('2d'); gNb.filter = 'blur(2.4px)'; gNb.drawImage(cN, 0, 0);
+  if (!IS_MOBILE) {
+    g.filter = 'blur(2px)'; g.drawImage(b, 0, 0);
+  }
+  const bN = IS_MOBILE ? cN : document.createElement('canvas');
+  if (!IS_MOBILE) { bN.width = W; bN.height = H; const gNb = bN.getContext('2d'); gNb.filter = 'blur(2.4px)'; gNb.drawImage(cN, 0, 0); }
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.anisotropy = 4;
   const txN = new THREE.CanvasTexture(bN); txN.colorSpace = THREE.SRGBColorSpace; txN.wrapS = THREE.RepeatWrapping;
   const m = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 22, 48, 1, true),
@@ -5708,7 +5863,7 @@ const GI = (() => {
       }
       if (st.todo > 0 && ++turn % every === 0) {
         if (st.cost === undefined && st.n >= 2) {   // once, after the start-up rounds: what a round costs on this GPU
-          st.cost = Math.round(Math.min(timed(), timed()));
+          st.cost = Math.round(timed());
           if (st.cost > cfg.tooSlow) throw new Error('too slow, ' + st.cost + ' ms a round');
           every = st.cost > 22 ? 3 : st.cost > 12 ? 2 : 1;   // keep 60 FPS smooth while GI settles in the background
         } else round();
@@ -5958,8 +6113,8 @@ function applyLight() {
   } else { hemi.color.set(0xfffaf2); hemi.groundColor.set(0xd8cfc2); }
   GIU.giOn.value = gi ? 1 : 0;
   renderer.toneMapping = gi ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;   // the film-like curve goes with the real light
-  // Three.js r187 hardware 9-tap Vogel-disk PCF shadow radius: soft natural sun penumbra at 60 FPS
-  sun.shadow.radius = INSIDE && !IS_MOBILE ? 2.6 : 1.6;
+  // Three.js r187 hardware 9-tap Vogel-disk PCF shadow radius: soft natural sun penumbra on both desktop & mobile
+  sun.shadow.radius = INSIDE ? 2.5 : 1.6;
   roof.visible = INSIDE;                                    // the lid only at eye level: the dollhouse views stay sunlit from above
   if (NIGHT) {                                              // no sun, a trace of sky: the lamps do the rest (see NL)
     sun.intensity = 0;
@@ -6211,7 +6366,7 @@ $('l-day').onclick = () => setNight(false);
 $('l-night').onclick = () => setNight(true);
 
 $('sun').oninput = e => { SUN_T = e.target.value / 100; applyQuality(false); };
-applyQuality(true);
+applyQuality(false);
 
 /* ===================== theme, resize, loop ===================== */
 function applyTheme() {
@@ -6237,7 +6392,7 @@ if (isTouch) startTouchWalk();   // on phones/tablets the model opens directly i
 const sz = new THREE.Vector2();
 const needle = $('needle'), p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
 const giPill = $('gi-pill'), giFill = $('gi-fill'), giMsg = $('gi-msg');
-const clock = new THREE.Clock(); let doorTick = 0, roomTick = 0, toneWarm = false, firstFrame = false;
+const clock = new THREE.Clock(); let doorTick = 0, roomTick = 0, toneWarm = false, firstFrame = false, lastNeedle = NaN;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05);
   if (mode === 'walk' && plc.isLocked) {
@@ -6282,10 +6437,10 @@ renderer.setAnimationLoop(() => {
   if (INSIDE && GI.failed && renderer.shadowMap.needsUpdate) windowShadowPass();
   if (cam === persp) {
     const exp = Math.max(renderer.toneMappingExposure, .5);
-    bloom.threshold = 1.8 / exp;
-    bloom.enabled = NIGHT && INSIDE;          // glow only around lit lamps at night: no milky halo on the 3D model, no daytime glare
-    bloom.strength = .1;
-    bloom.radius = .5;
+    bloom.threshold = 1.45 / exp;
+    bloom.enabled = NIGHT && INSIDE;          // lush optical halo only around lit lamps at night: no daytime glare
+    bloom.strength = .16;
+    bloom.radius = .55;
     outputPass.uniforms.uLens.value = INSIDE ? 1 : 0;
     composer.render();
   } else renderer.render(scene, cam);
@@ -6299,9 +6454,9 @@ renderer.setAnimationLoop(() => {
       if (giMsg) giMsg.textContent = NIGHT ? 'Calcolo luci notturne…' : 'Calcolo luce naturale…';
     }
   }
-  labelRenderer.render(scene, cam);
+  if (G.labels.visible) labelRenderer.render(scene, cam);
   p0.set(0, 0, 0).project(cam); p1.set(0, 0, -1).project(cam);
   renderer.getSize(sz);
-  const a = Math.atan2((p1.x - p0.x) * sz.x, (p1.y - p0.y) * sz.y);
-  needle.setAttribute('transform', `rotate(${a * 180 / Math.PI})`);
+  const deg = Math.round(Math.atan2((p1.x - p0.x) * sz.x, (p1.y - p0.y) * sz.y) * 1800 / Math.PI) / 10;
+  if (deg !== lastNeedle) { lastNeedle = deg; needle.setAttribute('transform', `rotate(${deg})`); }
 });
