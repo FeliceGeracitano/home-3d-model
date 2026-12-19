@@ -25,6 +25,11 @@ import VELVET_ROUGH from './assets/pbr/velvet_rough.jpg';
 import BOUCLE_DIFF from './assets/pbr/boucle_diff.jpg';
 import BOUCLE_NOR from './assets/pbr/boucle_nor.jpg';
 import BOUCLE_ROUGH from './assets/pbr/boucle_rough.jpg';
+import OAK_BROWN_DIFF from './assets/pbr/oak_brown_diff.jpg';
+import OAK_BROWN_NOR from './assets/pbr/oak_brown_nor.jpg';
+import OAK_BROWN_ROUGH from './assets/pbr/oak_brown_rough.jpg';
+import OAK_BROWN_END_DIFF from './assets/pbr/oak_brown_end_diff.jpg';
+import OAK_BROWN_END_NOR from './assets/pbr/oak_brown_end_nor.jpg';
 import OAK_DIFF from './assets/pbr/oak_diff.jpg';
 import OAK_NOR from './assets/pbr/oak_nor.jpg';
 import OAK_ROUGH from './assets/pbr/oak_rough.jpg';
@@ -3362,7 +3367,7 @@ const FM = {
   pillowBeige: new THREE.MeshPhysicalMaterial({ color:0xd9d1c4, roughness:.92, diffuseRoughness:.75 }),
   pillowGrey: new THREE.MeshPhysicalMaterial({ color:0x8c8b86, roughness:.92, diffuseRoughness:.75 }),
   loreaChenille: new THREE.MeshPhysicalMaterial({ color:0x6c765d, roughness:.95, roughnessMap:loreaChenilleMaps.rough, map:loreaChenilleMaps.map, normalMap:loreaChenilleMaps.normal, normalScale:new THREE.Vector2(.9, .9), diffuseRoughness:.88, sheen:.95, sheenRoughness:.45, sheenColor:0xb4bea5 }),
-  pipeWhite: new THREE.MeshStandardMaterial({ color:0xebe2d0, roughness:.88 }),   // contrast piping (warm cream / panna)
+  pipeWhite: new THREE.MeshStandardMaterial({ color:0xf7f5f0, roughness:.88 }),   // contrast piping (white)
   kivik:  new THREE.MeshPhysicalMaterial({ color:0xc6b9a3, map:wallCloudTex, roughness:.96, diffuseRoughness:.85, sheen:.55, sheenRoughness:.65, sheenColor:0xf0e8da, bumpMap:wovenTex, bumpScale:1.15 }),     // Tallmyra: nubby woven with subtle textile tonal depth
   rug:    new THREE.MeshPhysicalMaterial({ color:0xd2c8b7, roughness:1, diffuseRoughness:.88, bumpMap:wovenTex, bumpScale:2 }),
   liberty: new THREE.MeshStandardMaterial({ color:0xdcd0bd, roughness:1, bumpMap:wovenTex, bumpScale:.6 }),
@@ -3374,7 +3379,6 @@ const FM = {
   sapphireGap: new THREE.MeshStandardMaterial({ color:0x6d563c, roughness:.82 }),
   lightOak: new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.55, ...wood(_lightOak) }),
   tarseleOak: new THREE.MeshPhysicalMaterial({ color:0xdccdb8, roughness:.5, clearcoat:.45, clearcoatRoughness:.22, ...wood(_lightOak) }),   // oak veneer, clear lacquer
-  morbylangaEnd: new THREE.MeshStandardMaterial({ color:0x5d432e, roughness:.68 }),                                                                                   // end-grain finger joints
   maupiSteel: new THREE.MeshStandardMaterial({ color:0xe8e2d5, roughness:.48, metalness:.12 }),                                                                     // warm off-white powder-coated steel sled legs
   powderBlack: new THREE.MeshStandardMaterial({ color:0x1c1d1e, roughness:.55, metalness:.35 }),
   powderWhite: new THREE.MeshStandardMaterial({ color:0xeeece7, roughness:.5, metalness:.15 }),
@@ -3397,12 +3401,17 @@ lazyProp(FM, 'gentleWalnut',   () => new THREE.MeshPhysicalMaterial({ color:0x8a
 lazyProp(FM, 'milanoWalnut',   () => new THREE.MeshPhysicalMaterial({ color:0xe2b494, roughness:.62, map:scanTex(WALNUT_DIFF, 1, 1, true), normalMap:scanTex(WALNUT_NOR, 1, 1), normalScale:new THREE.Vector2(.42, .42), roughnessMap:scanTex(WALNUT_ROUGH, 1, 1), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.46, ior:1.48, envMapIntensity:.95 }));
 lazyProp(FM, 'sorellApron',    () => new THREE.MeshPhysicalMaterial({ color:0x6d4a35, roughness:.46, metalness:.25, clearcoat:.10, clearcoatRoughness:.40, envMapIntensity:1.0 }));
 lazyProp(FM, 'sapphireOak',    () => { const m = makeSapphireOakMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.68, map:m.map, normalMap:scanTex(OAK_NOR, 1, 1, false, Math.PI / 2), normalScale:new THREE.Vector2(.42, .42), roughnessMap:scanTex(OAK_ROUGH, 1, 1, false, Math.PI / 2), diffuseRoughness:.46, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
+lazyProp(FM, 'kivikCord',      () => {      // Samsala corduroy: rounded ribs every 7 mm (UVs in metres), darker in the grooves
+  const N = 128, K = 4, rib = x => Math.pow(Math.abs(Math.sin((x + .5) / N * K * Math.PI)), .6), hc = fieldCanvas(N, x => rib(x)), cc = fieldCanvas(N, x => .74 + .26 * rib(x));
+  const map = new THREE.CanvasTexture(cc); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(1 / (K * .007), 1 / (K * .007));
+  return new THREE.MeshPhysicalMaterial({ color:0xffffff, map, normalMap:reliefTex(hc, map, 5), normalScale:new THREE.Vector2(.7, .7), roughness:.95, diffuseRoughness:.85, sheen:.5, sheenRoughness:.5 });
+});
 lazyProp(FM, 'mirelBack',      () => new THREE.MeshStandardMaterial({ color:0xb9a597, roughness:.9, bumpMap:wovenTex, bumpScale:.3 }));
 lazyProp(FM, 'mirelOak',       () => { const m = makeMirelOakMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.80, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.38, .38), roughnessMap:m.rough, diffuseRoughness:.46, clearcoat:.06, clearcoatRoughness:.55, ior:1.48, envMapIntensity:.92 }); });
 lazyProp(FM, 'atlanticPine',   () => new THREE.MeshPhysicalMaterial({ color:0xe8d0b5, roughness:.66, map:scanTex(PINE_DIFF, 1, 1, true), normalMap:scanTex(PINE_NOR, 1, 1), normalScale:new THREE.Vector2(.44, .44), roughnessMap:scanTex(PINE_ROUGH, 1, 1), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.48, ior:1.48, envMapIntensity:.92 }));
-lazyProp(FM, 'morbylangaOak',  () => new THREE.MeshPhysicalMaterial({ color:0x9b7454, roughness:.60, clearcoat:.14, clearcoatRoughness:.44, map:scanTex(OAK_DIFF, 1.3, .55, true, Math.PI / 2, .05, .10), normalMap:scanTex(OAK_NOR, 1.3, .55, false, Math.PI / 2, .05, .10), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, 1.3, .55, false, Math.PI / 2, .05, .10) }));
-lazyProp(FM, 'morbylangaOakB', () => new THREE.MeshPhysicalMaterial({ color:0x926d4e, roughness:.60, clearcoat:.14, clearcoatRoughness:.44, map:scanTex(OAK_DIFF, 1.3, .55, true, Math.PI / 2, .52, .63), normalMap:scanTex(OAK_NOR, 1.3, .55, false, Math.PI / 2, .52, .63), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, 1.3, .55, false, Math.PI / 2, .52, .63) }));
-lazyProp(FM, 'morbylangaOakV', () => new THREE.MeshPhysicalMaterial({ color:0x956f50, roughness:.58, clearcoat:.16, clearcoatRoughness:.42, map:scanTex(OAK_DIFF, .55, 1.2, true, 0, .27, .35), normalMap:scanTex(OAK_NOR, .55, 1.2, false, 0, .27, .35), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, .55, 1.2, false, 0, .27, .35) }));
+// IKEA brown-stained oak: baked maps (140 × 70 cm, grain along u; end grain 28 × 28 cm), tint calibrated so the lit table matches the product photos
+lazyProp(FM, 'morbylangaOak',  () => new THREE.MeshPhysicalMaterial({ color:new THREE.Color().setRGB(.84, .87, .88), roughness:.86, clearcoat:.05, clearcoatRoughness:.5, diffuseRoughness:.4, map:scanTex(OAK_BROWN_DIFF, 1, 1, true), normalMap:scanTex(OAK_BROWN_NOR, 1, 1), normalScale:new THREE.Vector2(.55, .55), roughnessMap:scanTex(OAK_BROWN_ROUGH, 1, 1), envMapIntensity:.9 }));
+lazyProp(FM, 'morbylangaEnd',  () => new THREE.MeshPhysicalMaterial({ color:FM.morbylangaOak.color, roughness:.74, diffuseRoughness:.45, map:scanTex(OAK_BROWN_END_DIFF, 1, 1, true), normalMap:scanTex(OAK_BROWN_END_NOR, 1, 1), normalScale:new THREE.Vector2(.5, .5), envMapIntensity:.85 }));
 lazyProp(FM, 'maupiAcaciaA',   () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(1), true) }));
 lazyProp(FM, 'maupiAcaciaB',   () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(5), true) }));
 
@@ -3517,7 +3526,7 @@ function sofaKivik() {
   // IKEA KIVIK 3-seat (product photo + catalogue): 228 × 95, h 83, seat 180 × 60 at h 45. Boxy full-depth arms 24 cm
   // wide with flat tops (h ~60 from the photo, not published), a plain upholstered base, two 90 cm seat cushions, two tall back
   // cushions leaning on a low back frame, piped seams everywhere, small black block feet under the arms.
-  const sx1 = SOFA_RIGHT_X, sx0 = sx1 - 228, by = SOFA_BACK_Y, D = 95, fy = by + D, F = fabric(FM.kivik), mid = (sx0 + sx1) / 2;
+  const sx1 = SOFA_RIGHT_X, sx0 = sx1 - 228, by = SOFA_BACK_Y, D = 95, fy = by + D, cord = CHOICE.sofaColor.startsWith('samsala'), F = fabric(cord ? FM.kivikCord : FM.kivik), n0 = G.furniture.children.length, mid = (sx0 + sx1) / 2;
   const PF = FM.pipeWhite;                                                         // white contrast piping on all KIVIK covers
   const H0 = 2.5, AH = 60, V = (x, z, y) => new THREE.Vector3(wx(x), z * S, wz(y));
   for (const [a, b] of [[sx0, sx0 + 24], [sx1 - 24, sx1]]) {
@@ -3542,6 +3551,14 @@ function sofaKivik() {
     piping([new THREE.Vector3(-w, h, -d), new THREE.Vector3(w, h, -d)], PF, false, g);
     g.rotation.x = -.13; G.furniture.add(g);
   }
+  if (cord) for (const top of G.furniture.children.slice(n0)) top.traverse(o => {      // corduroy: real-scale ribs, upright on the fronts and front-to-back on the tops
+    if (o.material !== F) return;
+    const P = o.geometry.attributes.position, Nn = o.geometry.attributes.normal, UV = o.geometry.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const side = Math.abs(Nn.getX(i)) > Math.max(Math.abs(Nn.getY(i)), Math.abs(Nn.getZ(i)));
+      UV.setXY(i, side ? P.getZ(i) : P.getX(i), side || Math.abs(Nn.getZ(i)) > Math.abs(Nn.getY(i)) ? P.getY(i) : P.getZ(i));
+    }
+  });
   // Soft grounded floor contact shadow pool beneath the KIVIK sofa
   contactShadow(sx0 - 6, sx1 + 6, by - 5, fy + 6, .18, .38);
   // Three tailored square throw pillows tucked organically into the KIVIK corners (2 warm oatmeal bouclé + 1 muted sage velvet)
@@ -3651,15 +3668,27 @@ function boucleChair(cx, cy, rotY, legMat = M.walnut, chunky = false) {
 const ALEA_COLORS = [
   ['aleaMarrone','Ciniglia marrone scuro','#46372d'], ['aleaEcru','Ciniglia ecru','#e2dacb'],
 ];
-const PIPE_SW = 'inset 0 0 0 3px #ebe2d0, inset 0 0 0 4px rgba(0,0,0,.14)';
+const PIPE_SW = 'inset 0 0 0 3px #f7f5f0, inset 0 0 0 4px rgba(0,0,0,.14)';
 const KIVIK_COLORS = [
   ['tallmyraBeige','Tallmyra beige','#a99c8c'],
-].map(([id, name, hex]) => [id, `${name} · bordini panna`, hex, PIPE_SW]);
+  // the 3-seat covers IKEA sells today (Dec 2026); colours measured on the back cushion of each product photo
+  ['somnerydBianco','Somneryd bianco sporco','#e8e6da'],
+  ['tibblebyBeige','Tibbleby beige chiaro','#c3beae'],
+  ['somnerydBeige','Somneryd marrone chiaro-beige','#aca794'],
+  ['tibblebyMarrone','Tibbleby marrone-beige','#a8926b'],
+  ['kelingeMarrone','Kelinge marrone-rosso','#863c21'],
+  ['tibblebyRosso','Tibbleby rosso scuro','#6b433d'],
+  ['samsalaMarrone','Samsala marrone scuro · velluto a coste','#392414'],
+  ['samsalaVerde','Samsala giallo scuro-verde · velluto a coste','#494c2e'],
+  ['somnerydTurchese','Somneryd turchese scuro','#135755'],
+  ['somnerydBlu','Somneryd blu scuro','#0b171d'],
+  ['samsalaGrigio','Samsala grigio scuro · velluto a coste','#4c4e4c'],
+].map(([id, name, hex]) => [id, `${name} · bordini bianchi`, hex, PIPE_SW]);
 const SOFA_COLORS = [...ALEA_COLORS, ...KIVIK_COLORS];
 const _white = new THREE.Color(0xffffff);
 function fabric(def) {
   const pal = pickItem('sofa').colors || [], c = pal.find(s => s[0] === CHOICE.sofaColor) || pal[0];
-  if (c) { def.color.set(c[2]); if (def.sheenColor) def.sheenColor.set(c[2]).lerp(_white, .4); }
+  if (c) { def.color.set(c[2]); if (def.sheenColor) { const v = Math.max(...[1, 3, 5].map(i => parseInt(c[2].slice(i, i + 2), 16))); def.sheenColor.set(c[2]).lerp(_white, .4 * Math.min(1, v / 169) ** 2); } }
   return def;
 }
 function diningTarsele(open) {
@@ -3695,53 +3724,47 @@ function diningMorbylanga() {
   // IKEA MÖRBYLÅNGA dining table (503.862.45): 140 × 85 × h 75 cm, brown-stained oak veneer.
   // Two-plank 4.2 cm top with crisp center seam floating 1.2 cm above two closed rectangular oak leg frames
   // (115 cm clear between frames, 7 × 6 cm posts, recessed floor pads, top/bottom stretchers with exposed
-  // finger-joint corners) and recessed longitudinal apron rails bridging the shadow gap.
+  // finger-joint corners) and longitudinal apron rails just behind the post faces, bridging the shadow gap.
   const tx = 887, ty = 405, L = 140, W = 85, H = 75, T = 4.2, GAP = 1.2;
   const x0 = tx - L / 2, x1 = tx + L / 2, y0 = ty - W / 2, y1 = ty + W / 2;
   const topBot = H - T, frameTop = topBot - GAP;                       // top 70.8→75, leg frame top 69.6
-  const B = .3;                                                        // 3 mm chamfer inset so outer plank bounds are exact
-  const plank = (ya, yb, mat) => {
-    const sh = new THREE.Shape();
-    sh.moveTo(wx(x0 + B), -wz(yb - B)); sh.lineTo(wx(x1 - B), -wz(yb - B));
-    sh.lineTo(wx(x1 - B), -wz(ya + B)); sh.lineTo(wx(x0 + B), -wz(ya + B)); sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth:(T - 2 * B) * S, bevelEnabled:true, bevelThickness:B * S, bevelSize:B * S, bevelSegments:2 });
-    g.rotateX(-Math.PI / 2);
-    // Clean plank-aligned UVs: u along the 140 cm length, v across the 42 cm plank width
-    const P = g.attributes.position, UV = g.attributes.uv, xMin = wx(x0), zMin = wz(ya), len = L * S, wid = (yb - ya) * S;
-    for (let i = 0; i < P.count; i++) UV.setXY(i, (P.getX(i) - xMin) / len, (P.getZ(i) - zMin) / wid);
-    UV.needsUpdate = true;
-    const m = new THREE.Mesh(g, mat); m.position.y = (topBot + B) * S; m.castShadow = m.receiveShadow = true; G.furniture.add(m);
-  };
-  plank(y0, ty - .4, FM.morbylangaOak);                                // plank 1 (42.1 cm wide)
-  plank(ty + .4, y1, FM.morbylangaOakB);                               // plank 2 (42.1 cm wide) — real 8 mm open slot between planks
-  const post = (a, b, c, d, z0, z1) => soft(a, b, c, d, z0, z1, FM.morbylangaOakV, .35);
-  const rail = (a, b, c, d, z0, z1) => soft(a, b, c, d, z0, z1, FM.morbylangaOak, .35);
-  const finger = (a, b, c, d, z0, z1) => soft(a, b, c, d, z0, z1, FM.morbylangaEnd, .12);
-  const P = 7, Q = 6, fy0 = y0 + 3.5, fy1 = y1 - 3.5;                  // leg frame: 7 cm along L × 6 cm across W, inset 3.5 cm
-  for (const [a, sgn] of [[x0, 1], [x1, -1]]) {
-    const fa = a + sgn * 5.5, fb = fa + sgn * P, xa = Math.min(fa, fb), xb = Math.max(fa, fb);   // 115 cm clear between frames
-    // Upright posts (vertical grain) resting on subtle 0.8 cm corner feet
-    post(xa, xb, fy0, fy0 + Q, 0, frameTop);
-    post(xa, xb, fy1 - Q, fy1, 0, frameTop);
-    // Bottom & top cross-bars (horizontal grain)
-    rail(xa, xb, fy0 + Q, fy1 - Q, 1.0, 7.0);
-    rail(xa, xb, fy0 + Q, fy1 - Q, frameTop - 6.0, frameTop);
-    // Exposed 3-finger box-joint end-grain inlays on outer faces of top & bottom corners
-    for (const [cy0, cy1] of [[fy0, fy0 + Q], [fy1 - Q, fy1]]) {
-      const oy = cy0 === fy0 ? cy0 - .08 : cy1 - .12;
-      for (const z0 of [1.0, frameTop - 6.0]) {
-        finger(xa + .2, xa + 1.9, oy, oy + .2, z0 + .1, z0 + 5.9);
-        finger(xa + 3.0, xa + 4.4, oy, oy + .2, z0 + .1, z0 + 5.9);
-        finger(xb - 1.7, xb - .2, oy, oy + .2, z0 + .1, z0 + 5.9);
+  // Solid oak bar: real-scale grain along one axis (0 = x, 1 = up, 2 = depth), end grain on the two sawn ends
+  const bar = (xa, xb, ya, yb, za, zb, grain, ox, oy, r = .25) => {
+    const geo = new RoundedBoxGeometry((xb - xa) * S, (zb - za) * S, (yb - ya) * S, 3, r * S), P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
+    const C = [(xa + xb) / 2 * S, (za + zb) / 2 * S, (ya + yb) / 2 * S], dim = [xb - xa, zb - za, yb - ya];
+    for (const gr of geo.groups) {
+      const f = gr.materialIndex >> 1, end = f === grain, mid = 3 - f - grain;                     // RoundedBox groups: ±x, ±y, ±z
+      for (let k = gr.start; k < gr.start + gr.count; k++) {
+        const p = [P.getX(k), P.getY(k), P.getZ(k)];
+        if (end) { const e = [0, 1, 2].filter(q => q !== f), w = dim[e[0]] >= dim[e[1]] ? e : [e[1], e[0]]; UV.setXY(k, p[w[0]] / .28 + ox, p[w[1]] / .28 + oy); }
+        else UV.setXY(k, p[grain] / 1.4 + ox, (p[mid] + (f === 1 ? 0 : dim[1] * S / 2 + Math.abs(p[f]))) / .7 + oy);
       }
     }
-  }
-  // Recessed longitudinal apron rails under the top (bridging the 1.2 cm shadow gap between frames and top)
+    const m = new THREE.Mesh(geo, [0, 1, 2, 3, 4, 5].map(q => q >> 1 === grain ? FM.morbylangaEnd : FM.morbylangaOak));
+    m.position.set(C[0] - CX * S, C[1], C[2] - CY * S); m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
+  };
+  // Two planks with softly eased edges and the real 8 mm open slot between them
+  bar(x0, x1, y0, ty - .4, topBot, H, 0, .50, .31, .4);
+  bar(x0, x1, ty + .4, y1, topBot, H, 0, .13, .87, .4);
+  const P = 7, Q = 6, fy0 = y0 + 3.5, fy1 = y1 - 3.5;                  // leg frame: 7 cm along L × 6 cm across W, inset 3.5 cm
+  [[x0, 1], [x1, -1]].forEach(([a, sgn], n) => {
+    const fa = a + sgn * 5.5, fb = fa + sgn * P, xa = Math.min(fa, fb), xb = Math.max(fa, fb);   // 115 cm clear between frames
+    [[fy0, fy0 + Q], [fy1 - Q, fy1]].forEach(([ya, yb], k) => {
+      bar(xa, xb, ya, yb, 0, frameTop, 1, .21 + n * .37 + k * .19, .08 + n * .46 + k * .23);       // posts, vertical grain
+      // Finger joints: the cross-bars' end grain shows as four strips flush in the outer face, above and below
+      const oy = k ? yb - .17 : ya - .03;
+      for (const z0 of [1.0, frameTop - 6]) for (const [u0, u1] of [[.25, 1.0], [2.05, 3.05], [4.05, 5.05], [6.0, 6.75]])
+        bar(xa + u0, xa + u1, oy, oy + .2, z0 + .25, z0 + 5.8, 2, .1 + u0 * .13 + n * .4, .3 + k * .35 + z0 * .01, .03);
+    });
+    // Cross-bars run through to the corners: their side grain covers the posts on the long faces of the joint
+    bar(xa - .03, xb + .03, fy0 + .06, fy1 - .06, 1.0, 7.0, 2, .33 + n * .41, .57 + n * .2);
+    bar(xa - .03, xb + .03, fy0 + .06, fy1 - .06, frameTop - 6, frameTop + .02, 2, .74 + n * .31, .12 + n * .3);
+    bar((xa + xb) / 2 - 2.5, (xa + xb) / 2 + 2.5, fy0 + 9, fy1 - 9, frameTop - .1, topBot + .1, 2, .4, .4, .05);   // recessed spacer carrying the top
+  });
+  // Long aprons between the frames, just behind the post faces, bridging the 1.2 cm shadow gap up to the top
   const ix0 = x0 + 5.5 + P, ix1 = x1 - 5.5 - P;
-  rail(ix0 - 1, ix1 + 1, fy0 + 7.5, fy0 + 11.0, frameTop - 4.5, topBot + .1);
-  rail(ix0 - 1, ix1 + 1, fy1 - 11.0, fy1 - 7.5, frameTop - 4.5, topBot + .1);
-  // Subtle recessed support pads on top of the cross-bars under the center planks
-  for (const x of [x0 + 5.5 + P / 2, x1 - 5.5 - P / 2]) rail(x - 2.5, x + 2.5, fy0 + 9, fy1 - 9, frameTop - .1, topBot + .1);
+  bar(ix0 - 1, ix1 + 1, fy0 + 1.6, fy0 + 4.6, frameTop - 4.5, topBot + .1, 0, .62, .44);
+  bar(ix0 - 1, ix1 + 1, fy1 - 4.6, fy1 - 1.6, frameTop - 4.5, topBot + .1, 0, .28, .71);
   // Grounded floor contact shadows under table frame & curated minimalist travertine bowl + ceramic vase centerpiece
   contactShadow(x0 + 2, x1 - 2, y0 + 2, y1 - 2, .16, .26);
   {
