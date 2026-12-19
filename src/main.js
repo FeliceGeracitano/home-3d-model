@@ -3209,6 +3209,54 @@ const makeSapphireOakMaps = () => {
   const normal = reliefTex(hc, map, 1.35, N);
   return { map, rough, normal };
 };
+// Seamless natural oak (Rovere / Chêne) PBR maps for Woody Fashion Mirel (632NRD1117): flat-sawn growth rings traced as the
+// contours of a warped field (real cathedral arches), soft board tones, knots and pores. Grain runs along u; the albedo is
+// normalised to the mean colour measured on the studio photos, rgb(178, 150, 124).
+const makeMirelOakMaps = () => {
+  const N = IS_MOBILE ? 512 : 1024, TARGET = [178, 150, 124];
+  let s = 63217; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const noise = (nx, ny) => {                                    // smooth value noise, wrapping in u and v
+    const a = new Float32Array(nx * ny); for (let i = 0; i < a.length; i++) a[i] = rnd();
+    return (u, v) => {
+      const x = u * nx, y = v * ny, xf = Math.floor(x), yf = Math.floor(y);
+      let fx = x - xf, fy = y - yf; fx *= fx * (3 - 2 * fx); fy *= fy * (3 - 2 * fy);
+      const x0 = ((xf % nx) + nx) % nx, x1 = (x0 + 1) % nx, y0 = (((yf % ny) + ny) % ny) * nx, y1 = (y0 + nx) % (nx * ny);
+      const p = a[y0 + x0], q = a[y1 + x0];
+      return (p + (a[y0 + x1] - p) * fx) * (1 - fy) + (q + (a[y1 + x1] - q) * fx) * fy - .5;
+    };
+  };
+  const warpA = noise(1, 6), warpB = noise(2, 17), warpC = noise(9, 70), board = noise(1, 9), hue = noise(2, 12), streak = noise(3, 90);
+  const lineAmt = noise(3, 26), fibA = noise(14, N >> 2), fibB = noise(48, N >> 1), fibC = noise(5, 210);
+  const knots = Array.from({ length:5 }, (_, i) => ({ u:rnd(), v:(i + .2 + rnd() * .6) / 5, ru:.016 + rnd() * .014, rv:.006 + rnd() * .005, k:.5 + rnd() * .5 }));
+  const wrap = d => d - Math.round(d);
+  const rgb = new Float32Array(N * N * 3), hgt = new Float32Array(N * N), mean = [0, 0, 0];
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+    const u = x / N, v = y / N;
+    let ring = v * 96 + 25 * warpA(u, v) + 7 * warpB(u, v) + .9 * warpC(u, v), dark = 0;
+    for (const n of knots) {
+      const du = wrap(u - n.u) / n.ru, dv = wrap(v - n.v) / n.rv, q = du * du + dv * dv;
+      if (q < 90) { ring += 2.2 * n.k * dv * Math.exp(-q / 12); dark += n.k * (.62 * Math.exp(-q * 1.8) + .22 * Math.exp(-q / 8)); }
+    }
+    const t = ring - Math.floor(ring), late = t * t * t * (t > .9 ? (1 - t) * 10 : 1);      // pale earlywood sharpening into a dark latewood line
+    const fib = fibA(u, v) * .5 + fibB(u, v) * .4 + fibC(u, v) * .5;
+    const line = late * Math.max(.12, .62 + 1.1 * lineAmt(u, v)) * Math.max(.1, .8 + 1.9 * fib);
+    const tone = 1 + .15 * board(u, v) + .09 * streak(u, v) + .17 * fib - .24 * line - .42 * Math.min(1, dark), w = .045 * hue(u, v) + .02 * board(u, v);
+    rgb[i * 3] = tone * (1 + w * .3); rgb[i * 3 + 1] = tone * (1 - w * .3) - .030 * line - .05 * dark; rgb[i * 3 + 2] = tone * (1 - w) - .060 * line - .09 * dark;
+    for (let c = 0; c < 3; c++) mean[c] += rgb[i * 3 + c];
+    hgt[i] = .58 + .22 * fib - .26 * line - .25 * Math.min(1, dark);
+  }
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) { for (let k = 0; k < 3; k++) img.data[i * 4 + k] = rgb[i * 3 + k] * TARGET[k] * N * N / mean[k]; img.data[i * 4 + 3] = 255; }
+  g.putImageData(img, 0, 0);
+  const hc = fieldCanvas(N, hgt), rc = fieldCanvas(N, hgt.map(h => 1.12 - h * .62)), hg = hc.getContext('2d');
+  for (let i = 0; i < 2200; i++) {                                // short open pores, pressed into the melamine
+    const px = rnd() * N, py = rnd() * N, pw = (4 + rnd() * 16) * N / 1024, ph = Math.max(.6, (.6 + rnd() * .7) * N / 1024), al = .08 + rnd() * .16;
+    g.fillStyle = 'rgba(112,82,58,' + al + ')'; hg.fillStyle = 'rgba(50,50,50,.35)';
+    for (const ox of [0, -N]) { g.fillRect(px + ox, py, pw, ph); hg.fillRect(px + ox, py, pw, ph); }
+  }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  return { map, rough:dataTex(rc, map), normal:reliefTex(hc, map, 1.1, N) };
+};
 // Seamless warm rustic Atlantic Pine (Pino Atlantico / Pin Atlantique) PBR maps for Woody Fashion Alvar (241NRD1356):
 // golden honey-amber pine with expressive wavy cathedral grain, warm caramel bands and distinct dark pine knots.
 const makeAtlanticPineMaps = () => {
@@ -3346,7 +3394,11 @@ lazyProp(FM, 'jolieWalnut',    () => new THREE.MeshPhysicalMaterial({ color:0x7e
 lazyProp(FM, 'emperador',      () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.32, map:emperadorTex() }));
 lazyProp(FM, 'alvarTrav',      () => { const m = makeAlvarTravMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.46, .46), diffuseRoughness:.48, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
 lazyProp(FM, 'gentleWalnut',   () => new THREE.MeshPhysicalMaterial({ color:0x8a5e40, roughness:.62, map:scanTex(WALNUT_DIFF, 1, 1, true), normalMap:scanTex(WALNUT_NOR, 1, 1), normalScale:new THREE.Vector2(.44, .44), roughnessMap:scanTex(WALNUT_ROUGH, 1, 1), diffuseRoughness:.42, clearcoat:.14, clearcoatRoughness:.42, ior:1.48, envMapIntensity:.95 }));
+lazyProp(FM, 'milanoWalnut',   () => new THREE.MeshPhysicalMaterial({ color:0xe2b494, roughness:.62, map:scanTex(WALNUT_DIFF, 1, 1, true), normalMap:scanTex(WALNUT_NOR, 1, 1), normalScale:new THREE.Vector2(.42, .42), roughnessMap:scanTex(WALNUT_ROUGH, 1, 1), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.46, ior:1.48, envMapIntensity:.95 }));
+lazyProp(FM, 'sorellApron',    () => new THREE.MeshPhysicalMaterial({ color:0x6d4a35, roughness:.46, metalness:.25, clearcoat:.10, clearcoatRoughness:.40, envMapIntensity:1.0 }));
 lazyProp(FM, 'sapphireOak',    () => { const m = makeSapphireOakMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.68, map:m.map, normalMap:scanTex(OAK_NOR, 1, 1, false, Math.PI / 2), normalScale:new THREE.Vector2(.42, .42), roughnessMap:scanTex(OAK_ROUGH, 1, 1, false, Math.PI / 2), diffuseRoughness:.46, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
+lazyProp(FM, 'mirelBack',      () => new THREE.MeshStandardMaterial({ color:0xb9a597, roughness:.9, bumpMap:wovenTex, bumpScale:.3 }));
+lazyProp(FM, 'mirelOak',       () => { const m = makeMirelOakMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.80, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.38, .38), roughnessMap:m.rough, diffuseRoughness:.46, clearcoat:.06, clearcoatRoughness:.55, ior:1.48, envMapIntensity:.92 }); });
 lazyProp(FM, 'atlanticPine',   () => new THREE.MeshPhysicalMaterial({ color:0xe8d0b5, roughness:.66, map:scanTex(PINE_DIFF, 1, 1, true), normalMap:scanTex(PINE_NOR, 1, 1), normalScale:new THREE.Vector2(.44, .44), roughnessMap:scanTex(PINE_ROUGH, 1, 1), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.48, ior:1.48, envMapIntensity:.92 }));
 lazyProp(FM, 'morbylangaOak',  () => new THREE.MeshPhysicalMaterial({ color:0x9b7454, roughness:.60, clearcoat:.14, clearcoatRoughness:.44, map:scanTex(OAK_DIFF, 1.3, .55, true, Math.PI / 2, .05, .10), normalMap:scanTex(OAK_NOR, 1.3, .55, false, Math.PI / 2, .05, .10), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, 1.3, .55, false, Math.PI / 2, .05, .10) }));
 lazyProp(FM, 'morbylangaOakB', () => new THREE.MeshPhysicalMaterial({ color:0x926d4e, roughness:.60, clearcoat:.14, clearcoatRoughness:.44, map:scanTex(OAK_DIFF, 1.3, .55, true, Math.PI / 2, .52, .63), normalMap:scanTex(OAK_NOR, 1.3, .55, false, Math.PI / 2, .52, .63), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, 1.3, .55, false, Math.PI / 2, .52, .63) }));
@@ -3724,6 +3776,158 @@ function diningMorbylanga() {
     }
   }
   const xs = [tx - 30, tx + 30];                                       // 4 chairs fitting cleanly inside the 115 cm span
+  return xs.flatMap(x => [[x, y0, -1], [x, y1, 1]]);
+}
+function diningSorell(open = false) {
+  // Woody Fashion Sorell extendable oval dining table (SKU 754NRD1109, Travertino / Noce Milano — 12 product photos + schematic):
+  // 160 closed / 200 open × 89.5 × h 76 cm. 2.5 cm Roman travertine stadium/oval split top (+ 40 cm center extension leaf when open,
+  // parked beneath the top when closed) floating over a curved satin cocoa-brown steel stadium apron (h 4.2 cm) and two mirror-symmetric
+  // sculptural 90° V-chevron pedestals in vertical-grain Milano Walnut (2.5 cm thick slabs, 35.1 cm wing width, 74 cm clear between apexes,
+  // discreet dark-brown floor glides).
+  const tx = 887, ty = 405, L = open ? 200 : 160, W = 89.5, R = W / 2, H = 76.0, T = 2.5;
+  const x0 = tx - L / 2, x1 = tx + L / 2, y0 = ty - R, y1 = ty + R;
+  const topBot = H - T, apronH = 4.2, apronBot = topBot - apronH;       // top 73.5→76.0, curved steel apron 69.3→73.5
+  const B = .16, halfStraight = L / 2 - R;                              // 35.25 cm closed / 55.25 cm open
+  const mapTriUV = (geo, tile, vertical = false, ox = 0, oy = 0) => {
+    const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+      const ax = Math.abs(Nn.getX(i)), ay = Math.abs(Nn.getY(i)), az = Math.abs(Nn.getZ(i));
+      let u, v;
+      if (ay >= ax && ay >= az) { u = px / tile; v = pz / tile; }
+      else if (az >= ax)        { u = px / tile; v = py / tile; }
+      else                      { u = pz / tile; v = py / tile; }
+      if (vertical) { const t = u; u = v; v = t; }
+      UV.setXY(i, u + ox, v + oy);
+    }
+    UV.needsUpdate = true;
+  };
+  const addExtruded = (shape, za, zb, mat, bevel, tile, vertical = false, ox = 0, oy = 0) => {
+    const bv = bevel * S, depth = Math.max(.002, (zb - za) * S - bv * 2);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 48,
+    });
+    geo.rotateX(-Math.PI / 2);
+    if (tile) mapTriUV(geo, tile, vertical, ox, oy);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(wx(tx), za * S + bv, wz(ty));
+    m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
+  };
+  // D-shaped end half of the stadium tabletop (sgn = -1 left end, +1 right end, inner cut at |x| = cutX)
+  const dEndShape = (sgn, cutX) => {
+    const sh = new THREE.Shape();
+    const hs = (halfStraight - B) * S, rr = (R - B) * S, cx = sgn * (cutX + B) * S;
+    if (sgn > 0) {
+      sh.moveTo(cx, -rr);
+      sh.lineTo(hs, -rr);
+      sh.absarc(hs, 0, rr, -Math.PI / 2, Math.PI / 2, false);
+      sh.lineTo(cx, rr);
+    } else {
+      sh.moveTo(cx, rr);
+      sh.lineTo(-hs, rr);
+      sh.absarc(-hs, 0, rr, Math.PI / 2, Math.PI * 1.5, false);
+      sh.lineTo(cx, -rr);
+    }
+    sh.closePath(); return sh;
+  };
+  const rectShape = (xa, xb, ya, yb) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(xa * S, ya * S); sh.lineTo(xb * S, ya * S);
+    sh.lineTo(xb * S, yb * S); sh.lineTo(xa * S, yb * S); sh.closePath(); return sh;
+  };
+  // 2.5 cm Roman travertine split tabletop (with authentic 2 mm hairline seams)
+  if (open) {
+    addExtruded(dEndShape(-1, 20.1), topBot, H, FM.alvarTrav, B, .92, false, .00, .00);
+    addExtruded(rectShape(-(19.9 - B), 19.9 - B, -(R - B), R - B), topBot, H, FM.alvarTrav, B, .92, false, .18, .08);
+    addExtruded(dEndShape(1, 20.1),  topBot, H, FM.alvarTrav, B, .92, false, .00, .00);
+  } else {
+    addExtruded(dEndShape(-1, .10), topBot, H, FM.alvarTrav, B, .92, false, .00, .00);
+    addExtruded(dEndShape(1,  .10), topBot, H, FM.alvarTrav, B, .92, false, .00, .00);
+    // Stored 40 cm center extension leaf parked flat beneath the closed top inside the sub-frame
+    addExtruded(rectShape(-19.5, 19.5, -31, 31), apronBot + .3, topBot - .4, FM.alvarTrav, .10, .92, false, .22, .12);
+  }
+  // Curved satin cocoa-brown steel stadium apron & central extension rails (fixed to the pedestal sub-frame)
+  {
+    const aR = 34.0, aHS = 38.0;                                        // 144 × 68 cm continuous stadium sub-frame apron
+    const sh = new THREE.Shape();
+    sh.absarc(aHS * S, 0, aR * S, -Math.PI / 2, Math.PI / 2, false);
+    sh.absarc(-aHS * S, 0, aR * S, Math.PI / 2, Math.PI * 1.5, false);
+    sh.closePath();
+    addExtruded(sh, apronBot, topBot + .05, FM.sorellApron, .10, 0);
+  }
+  // Two sculptural 90° V-chevron Milano Walnut pedestals (apexes at ±37 cm → 74 cm clear span; 35.1 cm × 2.5 cm vertical-grain wings)
+  const apexX = 37.0, wingW = 35.1, wingT = 2.5, glideH = .8, d2 = Math.SQRT1_2;
+  const glideMat = new THREE.MeshStandardMaterial({ color:0x3f2d22, roughness:.78 });
+  for (const sgn of [-1, 1]) {
+    const ax = sgn * apexX, aInX = ax + sgn * wingT * Math.SQRT2;
+    const fOutX = ax + sgn * wingW * d2, fOutY = wingW * d2;
+    const fInX  = fOutX + sgn * wingT * d2, fInY = fOutY - wingT * d2;
+    const sh = new THREE.Shape();
+    const pts = sgn > 0
+      ? [[ax, 0], [fOutX, -fOutY], [fInX, -fInY], [aInX, 0], [fInX, fInY], [fOutX, fOutY]]
+      : [[ax, 0], [fOutX, fOutY], [fInX, fInY], [aInX, 0], [fInX, -fInY], [fOutX, -fOutY]];
+    sh.moveTo(pts[0][0] * S, pts[0][1] * S);
+    for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0] * S, pts[i][1] * S);
+    sh.closePath();
+    addExtruded(sh, glideH, apronBot + .2, FM.milanoWalnut, .12, .82, true, sgn < 0 ? .12 : .54, .08);
+    // Discreet dark-brown floor glides beneath each wing outer tip and apex
+    for (const wy of [-1, 1]) {
+      const gx = tx + ax + sgn * (wingW - 2.4) * d2 + sgn * wingT * .5 * d2;
+      const gy = ty + wy * ((wingW - 2.4) * d2 - wingT * .5 * d2);
+      const gm = new THREE.Mesh(new THREE.BoxGeometry(4.4 * S, glideH * S, 2.2 * S), glideMat);
+      gm.position.set(wx(gx), glideH / 2 * S, wz(gy));
+      gm.rotation.y = -sgn * wy * Math.PI / 4;
+      gm.castShadow = gm.receiveShadow = true; G.furniture.add(gm);
+    }
+    const ga = new THREE.Mesh(new THREE.BoxGeometry(3.2 * S, glideH * S, 3.2 * S), glideMat);
+    ga.position.set(wx(tx + ax + sgn * 2.2), glideH / 2 * S, wz(ty));
+    G.furniture.add(ga);
+  }
+  // Soft floor contact shadow + minimalist sculptural ceramic vase with dried botanicals & coffee-table book (matching Sorell styling)
+  contactShadow(x0 + 8, x1 - 8, y0 + 6, y1 - 6, .14, .26);
+  {
+    const vaseMat = new THREE.MeshPhysicalMaterial({ color:0xb8a38c, roughness:.78, diffuseRoughness:.54, clearcoat:.06, clearcoatRoughness:.58, bumpMap:plasterTex, bumpScale:.35 });
+    const vasePts = [[0,0],[.046,0],[.070,.042],[.074,.098],[.058,.148],[.030,.180],[.028,.200],[.023,.200],[.024,.176],[.042,.135]].map(([r, y]) => new THREE.Vector2(r, y));
+    const vase = new THREE.Mesh(new THREE.LatheGeometry(vasePts, 36), vaseMat);
+    vase.position.set(wx(tx - 6), H * S, wz(ty - 6)); vase.castShadow = vase.receiveShadow = true; G.furniture.add(vase);
+    const stemMat = new THREE.MeshStandardMaterial({ color:0x5f5345, roughness:.92 });
+    const leafMat = new THREE.MeshPhysicalMaterial({ color:0x7c8669, roughness:.76, sheen:.35, sheenRoughness:.65, side:THREE.DoubleSide });
+    const leafGeo = new THREE.SphereGeometry(.014, 8, 6); leafGeo.scale(1.5, .20, .62);
+    for (const [dx, dz, h, lx, lz] of [[0,0,.38,.12,-.07],[.007,-.004,.34,-.13,.09],[-.006,.005,.31,.05,.14]]) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(wx(tx - 6) + dx, (H + 16) * S, wz(ty - 6) + dz),
+        new THREE.Vector3(wx(tx - 6) + dx + lx * .48, (H + 16) * S + h * .55, wz(ty - 6) + dz + lz * .48),
+        new THREE.Vector3(wx(tx - 6) + dx + lx, (H + 16) * S + h, wz(ty - 6) + dz + lz),
+      ]);
+      const st = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, .0022, 6, false), stemMat);
+      st.castShadow = true; G.furniture.add(st);
+      for (let k = 3; k <= 10; k++) {
+        const pt = curve.getPoint(k / 10.5);
+        for (const sgn of [-1, 1]) {
+          const lf = new THREE.Mesh(leafGeo, leafMat);
+          lf.position.set(pt.x + sgn * .013, pt.y + (k % 2 ? .003 : -.003), pt.z + ((k & 1) ? .009 : -.009));
+          lf.rotation.set(.4 * sgn, k * 1.1 + sgn * .8, .5 * sgn);
+          lf.castShadow = true; G.furniture.add(lf);
+        }
+      }
+    }
+    // Art book resting diagonally next to the vase
+    const bookCov = new THREE.MeshStandardMaterial({ color:0xe5dfd5, roughness:.86 });
+    const bookPg  = new THREE.MeshStandardMaterial({ color:0xf3f0ea, roughness:.92 });
+    const bk = new THREE.Group();
+    bk.add(box(.24, .022, .31, bookPg, 0, .012, 0, .002));
+    bk.add(box(.244, .004, .314, bookCov, 0, .023, 0, .001));
+    bk.add(box(.244, .004, .314, bookCov, 0, .002, 0, .001));
+    bk.position.set(wx(tx + 18), H * S, wz(ty + 8)); bk.rotation.y = .32; G.furniture.add(bk);
+  }
+  // Chair slots: 4 chairs tucked cleanly inside the 74 cm pedestal span when closed; 6 chairs (with outer pair slightly drawn back to clear the V-wings) when open
+  if (open) {
+    return [
+      [tx - 56, ty - 53, -1], [tx, y0, -1], [tx + 56, ty - 53, -1],
+      [tx - 56, ty + 53,  1], [tx, y1,  1], [tx + 56, ty + 53,  1],
+    ];
+  }
+  const xs = [tx - 29, tx + 29];
   return xs.flatMap(x => [[x, y0, -1], [x, y1, 1]]);
 }
 function diningMaupi() {
@@ -4384,22 +4588,23 @@ function tvRadmanso(tvx) {
   }
   for (const x of [x0 + 6, x1 - 6]) soft(x - 1, x + 1, yf + 5, yb - 5, zb - 3.5, zb, FM.powderBlack, .2);   // end rails
   soft(x0 + 6, x1 - 6, (yf + yb) / 2 - 1.5, (yf + yb) / 2 + 1.5, zb - 3.5, zb, FM.powderBlack, .2);         // mid-beam
+  return { top: zt };
 }
-function tvSentinel(tvx) {
-  // Woody Fashion Sentinel TV stand (SKU 467NRD1118, Nobilitato Rovere Zaffiro — product photos + technical schematic):
-  // 160 × 29.5 × h 42 cm in 18 mm Sapphire Oak melamine. Clean monolithic carcass (h 37 cm) floating on a recessed
+function tvSentinel(tvx, bodyMat = FM.sapphireOak, accentMat = bodyMat, D = 29.5) {
+  // Woody Fashion Sentinel TV stand (SKUs 467NRD1118 Rovere Zaffiro / 241NRD1376 Travertino & Noce Milano — photos + schematic):
+  // 160 × 29.5–30 × h 42 cm in 18 mm melamine. Clean monolithic carcass (h 37 cm) floating on a recessed
   // 5 cm plinth box; three equal 50.8 cm bays framed by 18 mm panels. Left & right handle-less drop-down flaps with a
-  // 3 cm top finger-pull shadow groove backed by recessed oak stop rails; centre bay with a 13 cm open media niche
-  // (linen back panel + semicircular top cable pass-through) above a 20.5 cm flush drop-down flap.
-  const W = 160, D = 29.5, H = 42.0, PL = 5.0, T = 1.8, gap = .22;
+  // 3 cm top finger-pull shadow groove backed by recessed accent stop rails; centre bay with a 13 cm open media niche
+  // (linen back panel + semicircular top cable pass-through) above a flush drop-down flap.
+  const W = 160, H = 42.0, PL = 5.0, T = 1.8, gap = .22;
   const x0 = tvx - W / 2, x1 = tvx + W / 2, yb = 860, yf = yb - D;
   const zb = PL, zt = H, iz0 = zb + T, iz1 = zt - T;                             // interior clear height 33.4 cm (6.8..40.2)
   const bayW = (W - 4 * T) / 3;                                                  // 50.93 cm per bay (~50.8 cm nominal)
   const d10 = x0 + T + bayW, d11 = d10 + T;                                      // left vertical divider
   const d21 = x1 - T - bayW, d20 = d21 - T;                                      // right vertical divider
   const sz1 = iz1 - 13.0, sz0 = sz1 - T;                                         // middle shelf top at 27.2 (13.0 cm open niche)
-  const TILE = .84;
-  const panel = (xa, xb, ya, yb_, za, zb_, r = .14, vertical = false, ox = 0, oy = 0) => {
+  const panel = (xa, xb, ya, yb_, za, zb_, r = .14, vertical = false, ox = 0, oy = 0, mMat = bodyMat) => {
+    const TILE = mMat === FM.alvarTrav ? .88 : .84;
     const w = (xb - xa) * S, d = (yb_ - ya) * S, h = (zb_ - za) * S;
     const geo = new RoundedBoxGeometry(w, h, d, 3, Math.min(r * S, w / 2, h / 2, d / 2));
     const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
@@ -4414,29 +4619,29 @@ function tvSentinel(tvx) {
       UV.setXY(i, u + ox, v + oy);
     }
     UV.needsUpdate = true;
-    const m = new THREE.Mesh(geo, FM.sapphireOak);
+    const m = new THREE.Mesh(geo, mMat);
     m.position.set(wx((xa + xb) / 2), (za + zb_) / 2 * S, wz((ya + yb_) / 2));
     m.castShadow = m.receiveShadow = true; G.furniture.add(m); return m;
   };
   // Recessed floating plinth base (5 cm high, inset 6.5 cm from ends and 3.0 cm from front) + subtle floor glides
-  panel(x0 + 6.5, x1 - 6.5, yf + 3.0, yb - 1.5, .25, zb, .10, false, .18, .66);
+  panel(x0 + 6.5, x1 - 6.5, yf + 3.0, yb - 1.5, .25, zb, .10, false, .18, .66, bodyMat);
   for (const gx of [x0 + 10, tvx, x1 - 10]) {
     soft(gx - 1.8, gx + 1.8, yf + 3.8, yf + 6.4, 0, .25, FM.powderBlack, .04);
     soft(gx - 1.8, gx + 1.8, yb - 5.0, yb - 2.4, 0, .25, FM.powderBlack, .04);
   }
-  // Full-width top & bottom carcass slabs (160 × 29.5 × 1.8 cm, horizontal grain)
-  panel(x0, x1, yf, yb, iz1, zt, .14, false, .00, .00);
-  panel(x0, x1, yf, yb, zb, iz0, .14, false, .42, .58);
-  // Outer side panels (vertical grain) & two inner vertical dividers
-  panel(x0, x0 + T, yf, yb, iz0, iz1, .14, true, .14, .28);
-  panel(x1 - T, x1, yf, yb, iz0, iz1, .14, true, .71, .15);
-  panel(d10, d11, yf, yb, iz0, iz1, .12, true, .33, .47);
-  panel(d20, d21, yf, yb, iz0, iz1, .12, true, .62, .81);
-  // Centre middle shelf (recessed behind the lower flap so the door sits flush)
-  panel(d11, d20, yf + T + .2, yb - 1.1, sz0, sz1, .12, false, .25, .40);
-  // Recessed oak top stop-rails behind the 3 cm finger-pull grooves of the left & right bays
-  panel(x0 + T, d10, yf + 2.6, yf + 2.6 + T, iz1 - 3.6, iz1, .10, false, .11, .73);
-  panel(d21, x1 - T, yf + 2.6, yf + 2.6 + T, iz1 - 3.6, iz1, .10, false, .59, .31);
+  // Full-width top & bottom carcass slabs (160 × D × 1.8 cm, horizontal grain — accent finish on two-tone Sentinel)
+  panel(x0, x1, yf, yb, iz1, zt, .14, false, .00, .00, accentMat);
+  panel(x0, x1, yf, yb, zb, iz0, .14, false, .42, .58, accentMat);
+  // Outer side panels (vertical grain/strata) & two inner vertical dividers
+  panel(x0, x0 + T, yf, yb, iz0, iz1, .14, true, .14, .28, bodyMat);
+  panel(x1 - T, x1, yf, yb, iz0, iz1, .14, true, .71, .15, bodyMat);
+  panel(d10, d11, yf, yb, iz0, iz1, .12, true, .33, .47, bodyMat);
+  panel(d20, d21, yf, yb, iz0, iz1, .12, true, .62, .81, bodyMat);
+  // Centre middle shelf (recessed behind the lower flap so the door sits flush — accent finish on two-tone Sentinel)
+  panel(d11, d20, yf + T + .2, yb - 1.1, sz0, sz1, .12, false, .25, .40, accentMat);
+  // Recessed top stop-rails behind the 3 cm finger-pull grooves of the left & right bays (accent finish on two-tone Sentinel)
+  panel(x0 + T, d10, yf + 2.6, yf + 2.6 + T, iz1 - 3.6, iz1, .10, false, .11, .73, accentMat);
+  panel(d21, x1 - T, yf + 2.6, yf + 2.6 + T, iz1 - 3.6, iz1, .10, false, .59, .31, accentMat);
   // Woven-linen back panels: solid behind left/right bays; centre back has a real Ø 6.4 cm top semicircular cable cutout
   soft(x0 + T, d10, yb - 1.1, yb - .3, iz0, iz1, FM.alvarBack, .05);
   soft(d21, x1 - T, yb - 1.1, yb - .3, iz0, iz1, FM.alvarBack, .05);
@@ -4450,10 +4655,11 @@ function tvSentinel(tvx) {
     bm.position.set(wx((d11 + d20) / 2), iz0 * S, wz(yb - 1.1));
     bm.castShadow = bm.receiveShadow = true; G.furniture.add(bm);
   }
-  // Three inset handle-less drop-down flaps (left & right leave a 3.0 cm top finger-pull shadow groove; centre 20.5 cm tall)
-  panel(x0 + T + gap, d10 - gap, yf + .14, yf + .14 + T, iz0 + gap, iz1 - 3.0, .14, false, .19, .24);   // left flap
-  panel(d21 + gap, x1 - T - gap, yf + .14, yf + .14 + T, iz0 + gap, iz1 - 3.0, .14, false, .67, .69);   // right flap
-  panel(d11 + gap, d20 - gap,    yf + .14, yf + .14 + T, iz0 + gap, iz0 + gap + 20.5, .14, false, .43, .48); // centre lower flap (20.5 cm)
+  // Three inset handle-less drop-down flaps (left & right leave a 3.0 cm top finger-pull shadow groove; centre sits flush with middle shelf)
+  panel(x0 + T + gap, d10 - gap, yf + .14, yf + .14 + T, iz0 + gap, iz1 - 3.0, .14, false, .19, .24, bodyMat);   // left flap
+  panel(d21 + gap, x1 - T - gap, yf + .14, yf + .14 + T, iz0 + gap, iz1 - 3.0, .14, false, .67, .69, bodyMat);   // right flap
+  panel(d11 + gap, d20 - gap,    yf + .14, yf + .14 + T, iz0 + gap, sz1 - .06, .14, false, .43, .48, bodyMat);   // centre lower flap
+  return { top: zt };
 }
 function tvAlvar(tvx, mat = FM.alvarTrav) {
   // Woody Fashion Alvar TV stand (SKUs 241NRD1355 Travertino / 241NRD1357 Noce — product photos + technical schematic):
@@ -4545,6 +4751,7 @@ function tvAlvar(tvx, mat = FM.alvarTrav) {
     k.rotation.x = -Math.PI / 2; k.rotateY(sgn * .38);                           // perpendicular to door, angled bevel tilted upward & outward
     k.position.set(wx(kx), kz * S, wz(yf - .92)); k.castShadow = true; G.furniture.add(k);
   }
+  return { top: zt };
 }
 function tvGentle(tvx, mat = FM.gentleWalnut, gapMat = FM.gentleDark) {
   // Woody Fashion Gentle TV stand (SKUs 632NRD1137 Noce / 632NRD1138 Rovere Zaffiro — product photos + schematic):
@@ -4674,6 +4881,7 @@ function tvGentle(tvx, mat = FM.gentleWalnut, gapMat = FM.gentleDark) {
     const fl = new THREE.Mesh(flgGeo, FM.powderBlack);
     fl.position.set(wx(lx), (LH - .15) * S, wz(ly)); G.furniture.add(fl);
   }
+  return { top: zt };
 }
 function tvNoble(tvx, mat = FM.gentleWalnut, gapMat = FM.gentleDark) {
   // Woody Fashion Noble sideboard / console (SKUs 632NRD1135 Noce / 632NRD1136 Rovere Zaffiro — photos + schematic):
@@ -4792,27 +5000,115 @@ function tvNoble(tvx, mat = FM.gentleWalnut, gapMat = FM.gentleDark) {
     const fl = new THREE.Mesh(flgGeo, FM.powderBlack);
     fl.position.set(wx(lx), (LH - .15) * S, wz(ly)); G.furniture.add(fl);
   }
+  return { top: zt };
+}
+function tvMirel(tvx, mat = FM.mirelOak) {
+  // Woody Fashion Mirel TV stand (SKU 632NRD1117 Rovere — studio photos + schematic): 180 × 34 × h 52 cm in 18 mm melamine.
+  // Carcass h 42 cm with four separate quarter-round corner mouldings (outer R 4 cm, hairline joints), on two 10 cm slab legs
+  // joined by a recessed rail. Two 50 × 37.8 cm inset doors (vertical grain, outer corners following the frame, 3 mm black
+  // reveal, matte-black knobs by the outer edges) and a 75.6 cm open bay: two 18.3 cm niches, linen back with cable cut-outs.
+  const W = 180, D = 34, H = 52, LH = 10, T = 1.8, R = 4, RI = R - T, gap = .3, TILE = .92, SEAM = .03;
+  const x0 = tvx - W / 2, x1 = tvx + W / 2, yb = 860, yf = yb - D, iz0 = LH + T, iz1 = H - T, midZ = (iz0 + iz1) / 2;
+  const bay = 75.6 / 2;
+  const add = (geo, m, x, z, y) => { const o = new THREE.Mesh(geo, m); o.position.set(wx(x), z * S, wz(y)); o.castShadow = o.receiveShadow = true; G.furniture.add(o); return o; };
+  // World-scale wood UVs: u follows the grain axis (0 = x, 1 = up, 2 = depth), v runs across it on each face
+  const woodUV = (geo, grain, ox, oy) => {
+    const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv, p = [0, 0, 0], n = [0, 0, 0];
+    for (let i = 0; i < P.count; i++) {
+      p[0] = P.getX(i); p[1] = P.getY(i); p[2] = P.getZ(i); n[0] = Math.abs(Nn.getX(i)); n[1] = Math.abs(Nn.getY(i)); n[2] = Math.abs(Nn.getZ(i));
+      const f = n[0] >= n[1] && n[0] >= n[2] ? 0 : n[1] >= n[2] ? 1 : 2;
+      const a = f === grain ? (grain === 0 ? 2 : 0) : grain;         // edge-banded ends: the strip's grain follows its length
+      UV.setXY(i, p[a] / TILE + ox, p[3 - a - f] / TILE + oy);
+    }
+    return geo;
+  };
+  const panel = (xa, xb, ya, yb_, za, zb, grain, ox, oy, r = .1) => add(woodUV(
+    new RoundedBoxGeometry((xb - xa) * S, (zb - za) * S, (yb_ - ya) * S, 3, r * S), grain, ox, oy), mat, (xa + xb) / 2, (za + zb) / 2, (ya + yb_) / 2);
+  // Top & bottom boards (grain front-to-back like the photos) with their edge band running along the width, and the two sides
+  const slab = (za, zb, ox) => {
+    panel(x0 + R + SEAM, x1 - R - SEAM, yf + .12, yb, za, zb, 2, ox, .13);
+    panel(x0 + R + SEAM, x1 - R - SEAM, yf, yf + .16, za, zb, 0, ox + .31, .47, .06);
+  };
+  slab(iz1, H, .07); slab(LH, iz0, .52);
+  for (const [xa, o] of [[x0, .21], [x1 - T, .68]]) {
+    panel(xa, xa + T, yf + .12, yb, LH + R + SEAM, H - R - SEAM, 2, o, .36);
+    panel(xa, xa + T, yf, yf + .16, LH + R + SEAM, H - R - SEAM, 1, o + .4, .81, .06);
+  }
+  // Quarter-round corner mouldings: grain along the depth on the curve, diagonal on the front end
+  const cornerGeo = (sx, sz) => {
+    const sh = new THREE.Shape(), a0 = Math.atan2(sz, 0), a1 = sx > 0 ? 0 : Math.PI * sz, cw = sx * sz > 0;
+    sh.absarc(0, 0, R * S, a0, a1, cw); sh.absarc(0, 0, RI * S, a1, a0, !cw); sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth:D * S, bevelEnabled:false, curveSegments:28 });
+    const P = geo.attributes.position, Nn = geo.attributes.normal, UV = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), rr = Math.hypot(x, y);
+      if (Math.abs(Nn.getZ(i)) > .5) { UV.setXY(i, (x * sx - y * sz) * .707 / TILE + .3, (x * sx + y * sz) * .707 / TILE + .6); continue; }
+      const radial = Nn.getX(i) * x + Nn.getY(i) * y;
+      if (Math.abs(radial) > rr * .5) { const k = Math.sign(radial) / rr; Nn.setXYZ(i, x * k, y * k, 0); }   // smooth curve, crisp joints
+      UV.setXY(i, P.getZ(i) / TILE + .17, Math.atan2(y * sz, x * sx) * rr / TILE + .74);
+    }
+    return geo;
+  };
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(cornerGeo(sx, sz), mat, sx < 0 ? x0 + R : x1 - R, sz < 0 ? LH + R : H - R, yf);
+  // Dividers (behind the doors' inner edges) and the middle shelf
+  panel(tvx - bay - T, tvx - bay, yf + T + .2, yb - 1.1, iz0, iz1, 1, .11, .29);
+  panel(tvx + bay, tvx + bay + T, yf + T + .2, yb - 1.1, iz0, iz1, 1, .58, .77);
+  panel(tvx - bay, tvx + bay, yf + T + .2, yb - 2.6, midZ - T / 2, midZ + T / 2, 0, .26, .55);
+  // Linen back panel: rectangular cable notch under the top, Ø 5.6 cm hole behind the shelf
+  soft(x0 + T, tvx - bay, yb - 1.1, yb - .3, iz0 + .5, iz1 - .5, FM.mirelBack, .05);
+  soft(tvx + bay, x1 - T, yb - 1.1, yb - .3, iz0 + .5, iz1 - .5, FM.mirelBack, .05);
+  {
+    const w = bay * S, h = (iz1 - iz0) / 2 * S, nw = 2.5 * S, nh = 3.2 * S, sh = new THREE.Shape();
+    sh.moveTo(-w, -h); sh.lineTo(w, -h); sh.lineTo(w, h); sh.lineTo(nw, h); sh.lineTo(nw, h - nh); sh.lineTo(-nw, h - nh); sh.lineTo(-nw, h); sh.lineTo(-w, h); sh.closePath();
+    const hole = new THREE.Path(); hole.absarc(0, 0, 2.8 * S, 0, Math.PI * 2, true); sh.holes.push(hole);
+    add(new THREE.ExtrudeGeometry(sh, { depth:.8 * S, bevelEnabled:false, curveSegments:24 }), FM.mirelBack, tvx, midZ, yb - 1.1);
+  }
+  // Doors: outer corners concentric with the frame, with a black reveal plate just behind their face (hidden inside the door)
+  for (const sx of [-1, 1]) {
+    const outer = W / 2 - T, shape = (g, b, inner = bay) => {
+      const a = (inner + b) * S, o = (outer - g - b) * S, h = ((iz1 - iz0) / 2 - g - b) * S, r = (RI - g * .5) * S, sh = new THREE.Shape();
+      sh.moveTo(sx * a, -h); sh.lineTo(sx * (o - r), -h); sh.quadraticCurveTo(sx * (o - r * .42), -h, sx * (o - r * .29), -h + r * .29); sh.quadraticCurveTo(sx * o, -h + r * .42, sx * o, -h + r);
+      sh.lineTo(sx * o, h - r); sh.quadraticCurveTo(sx * o, h - r * .42, sx * (o - r * .29), h - r * .29); sh.quadraticCurveTo(sx * (o - r * .42), h, sx * (o - r), h); sh.lineTo(sx * a, h); sh.closePath(); return sh;
+    };
+    const bv = .08, door = new THREE.ExtrudeGeometry(shape(gap, bv), { depth:(T - 2 * bv) * S, bevelEnabled:true, bevelThickness:bv * S, bevelSize:bv * S, bevelSegments:2, curveSegments:10 });
+    add(woodUV(door, 1, sx < 0 ? .04 : .47, sx < 0 ? .22 : .63), mat, tvx, midZ, yf + .05 + bv);
+    add(new THREE.ExtrudeGeometry(shape(.02, 0, bay + .4), { depth:.1 * S, bevelEnabled:false, curveSegments:10 }), FM.powderBlack, tvx, midZ, yf + .55);
+    const kx = tvx + sx * (outer - 3.1), knob = add(new THREE.CylinderGeometry(.8 * S, .8 * S, 2.3 * S, 28), FM.powderBlack, kx, midZ, yf - 1.1);
+    knob.rotation.x = Math.PI / 2;
+  }
+  // Slab legs, recessed rail and felt glides
+  for (const [sx, o] of [[-1, .33], [1, .86]]) {
+    const lx = tvx + sx * 68.8;
+    panel(lx - 1.1, lx + 1.1, yf + 2.5, yb - 2.5, .25, LH, 2, o, .09);
+    for (const gy of [yf + 5, yb - 5]) soft(lx - .8, lx + .8, gy - 1.2, gy + 1.2, 0, .25, FM.powderBlack, .05);
+  }
+  panel(tvx - 67.7, tvx + 67.7, yf + 3.3, yf + 3.3 + T, LH - 3, LH, 0, .44, .18);
+  return { top: H };
 }
 const CATALOG = {
   sofa:   { label:'Divano', options:[
     { id:'kivik',   name:'IKEA KIVIK · 3 posti · 228 × 95 × h 83',      build:sofaKivik,   colors:KIVIK_COLORS },
   ]},
   tvStand: { label:'Mobile TV', options:[
-    { id:'sentinelOak', name:'Woody Fashion Sentinel · Mobile Porta TV Nobilitato Rovere Zaffiro · 160 × 29,5 × h 42', build:tvSentinel },
+    { id:'sentinelOak',        name:'Woody Fashion Sentinel · Mobile Porta TV Nobilitato Rovere Zaffiro · 160 × 29,5 × h 42',           build:tvSentinel },
+    { id:'sentinelTravWalnut', name:'Woody Fashion Sentinel · Mobile Porta TV Melaminico Travertino / Noce Milano · 160 × 30 × h 42',   build:tvx => tvSentinel(tvx, FM.alvarTrav, FM.milanoWalnut, 30) },
     { id:'alvar',       name:'Woody Fashion Alvar · Mobile TV Melaminico Travertino · 180 × 35 × h 46',              build:tvx => tvAlvar(tvx, FM.alvarTrav) },
     { id:'alvarPine',   name:'Woody Fashion Alvar · Mobile TV Nobilitato Pino Atlantico · 180 × 35 × h 46',          build:tvx => tvAlvar(tvx, FM.atlanticPine) },
     { id:'alvarWalnut', name:'Woody Fashion Alvar · Mobile TV Nobilitato Noce · 180 × 35 × h 46',                    build:tvx => tvAlvar(tvx, FM.gentleWalnut) },
     { id:'gentle',      name:'Woody Fashion Gentle · Mobile TV Nobilitato Noce · 180 × 40 × h 47,5',                 build:tvx => tvGentle(tvx, FM.gentleWalnut, FM.gentleDark) },
     { id:'gentleOak',   name:'Woody Fashion Gentle · Mobile TV Nobilitato Rovere Zaffiro · 180 × 40 × h 47,5',       build:tvx => tvGentle(tvx, FM.sapphireOak, FM.sapphireGap) },
+    { id:'mirel',       name:'Woody Fashion Mirel · Mobile TV Nobilitato Rovere · 180 × 34 × h 52',                  build:tvMirel },
     { id:'nobleWalnut', name:'Woody Fashion Noble · Consolle Nobilitato Noce · 180 × 40 × h 80',                     build:tvx => tvNoble(tvx, FM.gentleWalnut, FM.gentleDark) },
     { id:'nobleOak',    name:'Woody Fashion Noble · Consolle Nobilitato Rovere Zaffiro · 180 × 40 × h 80',           build:tvx => tvNoble(tvx, FM.sapphireOak, FM.sapphireGap) },
-    { id:'none',        name:'Nessuno',                                                                               build:() => {} },
+    { id:'none',        name:'Nessuno',                                                                               build:() => ({ top: 0 }) },
   ]},
   coffee: { label:'Tavolino', options:[
     { id:'none', name:'Nessuno', build:() => {} },
   ]},
   dining: { label:'Tavolo', options:[
     { id:'morbylanga', name:'IKEA MÖRBYLÅNGA · rovere marrone · 140 × 85 · 4 sedie', build:diningMorbylanga },
+    { id:'sorell',     name:'Woody Fashion Sorell · chiuso · Travertino / Noce Milano · 160 × 90 × h 76 · 4 sedie', build:() => diningSorell(false) },
+    { id:'sorellOpen', name:'Woody Fashion Sorell · aperto · Travertino / Noce Milano · 200 × 90 × h 76 · 6 sedie', build:() => diningSorell(true) },
   ]},
   // Chairs are placed on the seat slots the chosen table returns: [x, table edge y, side]
   lamps:  { label:'Applique', options:[
@@ -4977,13 +5273,17 @@ function buildFurnitureItems() {
 
   // Living room: sofa + TV wall and dining area come from the furniture catalogue (Arredi menu)
   const sofa = pickItem('sofa').build() || { cx:938, front:635 };
-  // TV wall-mounted on the south wall, centred on the sofa (65" ultra-slim OLED, 145 × 83 cm):
-  // recessed rear chassis floating 2.2 cm off the wall for a natural mount shadow + 6 mm dark anodized aluminum perimeter bezel + anti-reflective OLED glass panel
   const tvx = sofa.cx;
-  soft(tvx - 62, tvx + 62, 858.6, 860.8, 102, 171, FM.tvBezel, .3);               // recessed wall-mount chassis
-  soft(tvx - 72.5, tvx + 72.5, 856.6, 858.6, 95, 178, FM.tvBezel, .35);           // ultra-slim outer dark metal frame
-  soft(tvx - 71.9, tvx + 71.9, 856.3, 856.9, 95.6, 177.4, FM.screen, .12);        // jet-black anti-reflective OLED glass
-  pickItem('tvStand').build(tvx);
+  const tvStand = pickItem('tvStand').build(tvx) || { top: 0 };
+  // TV wall-mounted on the south wall, centred on the sofa (55" / 140 cm diagonal ultra-slim OLED, ~123.2 × 69.8 cm):
+  // keep the TV centre at 110 cm above the floor whenever the TV unit allows, lifting only above tall consoles (min 15 cm gap)
+  const tvDiag = 140, tvBezel = .6, tvGap = 15;
+  const tvScreenW = tvDiag * 16 / Math.hypot(16, 9), tvScreenH = tvDiag * 9 / Math.hypot(16, 9);
+  const tvW = tvScreenW + 2 * tvBezel, tvH = tvScreenH + 2 * tvBezel;
+  const tvz = Math.max(110, (tvStand.top ? tvStand.top + tvGap : 0) + tvH / 2);
+  soft(tvx - (tvW / 2 - 9), tvx + (tvW / 2 - 9), 858.6, 860.8, tvz - (tvH / 2 - 6), tvz + (tvH / 2 - 6), FM.tvBezel, .3); // recessed wall-mount chassis
+  soft(tvx - tvW / 2, tvx + tvW / 2, 856.6, 858.6, tvz - tvH / 2, tvz + tvH / 2, FM.tvBezel, .35);                         // ultra-slim outer dark metal frame
+  soft(tvx - tvScreenW / 2, tvx + tvScreenW / 2, 856.3, 856.9, tvz - tvScreenH / 2, tvz + tvScreenH / 2, FM.screen, .12);  // jet-black anti-reflective OLED glass
   if (CHOICE.tvStand !== 'none') contactShadow(tvx - 94, tvx + 94, 818, 861, .18, .36);
   // Subtle contact shadows grounding Camera 1 Lorea bed & nightstands
   contactShadow(146, 352, 206, 398, .18, .34);
@@ -5293,7 +5593,7 @@ function renderChairSwatches() {                                 // …and the c
 const SLOT_ROOM = { sofa:'sogg', tvStand:'sogg', coffee:'sogg', lamps:'sogg', dining:'pranzo', chairs:'pranzo', pendant:'pranzo', bed:'cam1', nightstands:'cam1', wardrobe:'cam1' };
 const SLOT_LABEL = { sofa:'Divano', tvStand:'Mobile TV', coffee:'Tavolino', lamps:'Applique', dining:'Tavolo', chairs:'Sedie', pendant:'Lampadario', bed:'Letto', nightstands:'Comodini', wardrobe:'Armadio' };
 const roomBox = slot => $('room-' + (SLOT_ROOM[slot] || 'sogg'));
-const shortName = n => { const p = n.split(' · '); return (p[0] + (n.startsWith('IKEA TARSELE') ? ' ' + p[1].split(' ')[0] : '')).replace(/^(IKEA|Sklum|Kave Home|Beliani|Westwing|Design For The People|Maisons du Monde|Woody Fashion) /, ''); };
+const shortName = n => { const p = n.split(' · '); return (p[0] + (n.startsWith('IKEA TARSELE') || n.startsWith('Woody Fashion Sorell') ? ' ' + p[1].split(' ')[0] : '')).replace(/^(IKEA|Sklum|Kave Home|Beliani|Westwing|Design For The People|Maisons du Monde|Woody Fashion) /, ''); };
 function syncRoomSummaries() {                   // the current pick, at a glance, on each closed room
   const by = {};
   for (const [slot, room] of Object.entries(SLOT_ROOM)) if (CHOICE[slot] !== 'none') (by[room] ||= []).push(shortName(pickItem(slot).name));
