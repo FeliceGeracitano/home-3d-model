@@ -15,6 +15,25 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import TUNDRA_JPG from './assets/tundra.jpg';
 import VIOLA_JPG from './assets/calacatta-viola.jpg';
 import VIOLA_THUMB_JPG from './assets/calacatta-viola-thumb.jpg';
+import PIAZZA_360 from './assets/pbr/piazza_360.jpg';
+import PLASTER_NOR from './assets/pbr/plaster_nor.jpg';
+import PLASTER_ROUGH from './assets/pbr/plaster_rough.jpg';
+import LINEN_NOR from './assets/pbr/linen_nor.jpg';
+import LINEN_ROUGH from './assets/pbr/linen_rough.jpg';
+import VELVET_NOR from './assets/pbr/velvet_nor.jpg';
+import VELVET_ROUGH from './assets/pbr/velvet_rough.jpg';
+import BOUCLE_DIFF from './assets/pbr/boucle_diff.jpg';
+import BOUCLE_NOR from './assets/pbr/boucle_nor.jpg';
+import BOUCLE_ROUGH from './assets/pbr/boucle_rough.jpg';
+import OAK_DIFF from './assets/pbr/oak_diff.jpg';
+import OAK_NOR from './assets/pbr/oak_nor.jpg';
+import OAK_ROUGH from './assets/pbr/oak_rough.jpg';
+import WALNUT_DIFF from './assets/pbr/walnut_diff.jpg';
+import WALNUT_NOR from './assets/pbr/walnut_nor.jpg';
+import WALNUT_ROUGH from './assets/pbr/walnut_rough.jpg';
+import PINE_DIFF from './assets/pbr/pine_diff.jpg';
+import PINE_NOR from './assets/pbr/pine_nor.jpg';
+import PINE_ROUGH from './assets/pbr/pine_rough.jpg';
 
 const LOADER = (() => {
   const el = document.getElementById('loader'), fill = document.getElementById('ld-fill'), msg = document.getElementById('ld-msg'), pct = document.getElementById('ld-pct');
@@ -608,6 +627,29 @@ function canvasTex(N, tileM, draw) {
 const TUNDRA = { w:160, h:320 };
 const tundraTex = new THREE.TextureLoader().load(TUNDRA_JPG, () => { renderer.shadowMap.needsUpdate = true; });
 tundraTex.colorSpace = THREE.SRGBColorSpace; tundraTex.anisotropy = 8; tundraTex.wrapS = tundraTex.wrapT = THREE.MirroredRepeatWrapping;
+// Real CC0 photogrammetry PBR map loader (async native image decode → zero startup CPU stall)
+const _scanLoader = new THREE.TextureLoader();
+function scanTex(url, rx = 1, ry = rx, srgb = false, rot = 0, ox = 0, oy = 0) {
+  const t = _scanLoader.load(url);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  if (rot) { t.center.set(.5, .5); t.rotation = rot; }
+  if (ox || oy) t.offset.set(ox, oy);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+const PBR_SCAN = {
+  plasterN: scanTex(PLASTER_NOR, 1.4, 1.4),
+  plasterR: scanTex(PLASTER_ROUGH, 1.4, 1.4),
+  linenN:   scanTex(LINEN_NOR, 5, 5),
+  linenR:   scanTex(LINEN_ROUGH, 5, 5),
+  velvetN:  scanTex(VELVET_NOR, 4, 4),
+  velvetR:  scanTex(VELVET_ROUGH, 4, 4),
+  boucleD:  scanTex(BOUCLE_DIFF, 5, 5, true),
+  boucleN:  scanTex(BOUCLE_NOR, 5, 5),
+  boucleR:  scanTex(BOUCLE_ROUGH, 5, 5),
+};
 // Green glazed vertical tiles 7.5 × 30 (Keramos bagno n.1): 12 × 3 tiles per 90 cm
 const greenTileTex = () => canvasTex(1024, .9, (g, rnd, N) => {
   const tw = N / 12, th = N / 3;
@@ -895,7 +937,7 @@ function wood(tex, own = false) {
   return { map:tex, roughnessMap:r };
 }
 const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-const RELIEF = { dirty:true, pass() {     // swap shared bump maps for normal maps, apply anisotropy, and ensure all lit meshes receive shadows
+const RELIEF = { dirty:true, pass() {     // swap shared bump maps for real scanned PBR normal + roughness maps, apply anisotropy, and ensure all lit meshes receive shadows
   RELIEF.dirty = false;
   scene.traverse(o => {
     const mats = [].concat(o.material || []);
@@ -903,7 +945,9 @@ const RELIEF = { dirty:true, pass() {     // swap shared bump maps for normal ma
     for (const m of mats) {
       for (const k of ['map', 'normalMap', 'roughnessMap']) { const tx = m[k]; if (tx && tx.anisotropy < MAX_ANISO) { tx.anisotropy = MAX_ANISO; tx.needsUpdate = true; } }
       const e = m.bumpMap && RELIEF.pick(m); if (!e) continue;
-      m.normalMap = e[0]; m.normalScale.setScalar(Math.max(.2, Math.min(e[2], m.bumpScale * e[1]))); m.bumpMap = null; m.needsUpdate = true;
+      m.normalMap = e[0]; m.normalScale.setScalar(Math.max(.18, Math.min(e[2], m.bumpScale * e[1])));
+      if (e[3] && !m.roughnessMap) m.roughnessMap = e[3];
+      m.bumpMap = null; m.needsUpdate = true;
     }
   });
 } };
@@ -969,7 +1013,9 @@ const M = {
   tundraGloss: null,                           // the shower back wall: tundra + live planar reflection (set up below, after M)
   greenTile:new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.18, clearcoat:.85, clearcoatRoughness:.08, ior:1.52, envMapIntensity:1.2, map:greenTileTex() }),
   trav:     new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, diffuseRoughness:.5, map:_travTex }),
-  doorBrown: new THREE.MeshPhysicalMaterial({ color:0x9c8574, roughness:.58, clearcoat:.10, clearcoatRoughness:.48, ...wood(radWalnutTex(true)) }),   // classic satin-oiled walnut front door (eliminates glossy edge aliasing)
+  doorBrown: new THREE.MeshPhysicalMaterial({ color:0x8a5d40, roughness:.56, clearcoat:.12, clearcoatRoughness:.46,
+    map:scanTex(WALNUT_DIFF, 1.4, 2.2, true, Math.PI / 2), normalMap:scanTex(WALNUT_NOR, 1.4, 2.2, false, Math.PI / 2), normalScale:new THREE.Vector2(.45, .45),
+    roughnessMap:scanTex(WALNUT_ROUGH, 1.4, 2.2, false, Math.PI / 2) }),   // real scanned satin-oiled walnut front door
   oak:      new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.65, ...wood(oakFlutedTex(), true) }),
   tortora:  new THREE.MeshStandardMaterial({ color:0xd8ccba, roughness:.6 }),
   towel:    new THREE.MeshStandardMaterial({ color:0xf6f6f4, roughness:.35 }),
@@ -1313,31 +1359,10 @@ const GLOSS = { refl:null, u:{ tRefl:{ value:null }, rTexMat:{ value:new THREE.M
   const like = M.greenTile.map;
   M.greenTile.normalMap = reliefTex(fieldCanvas(N, hf), like, 2.2); M.greenTile.normalScale.set(.7, .7);
 }
-{ // fabrics and plaster
-  const N = 256, P = 8;
-  const weave = fieldCanvas(N, (() => { const n = noiseField(N, 9); return (x, y) => {      // plain weave: threads passing over and under
-    const u = x / P, v = y / P, over = (Math.floor(u) + Math.floor(v)) & 1, a = (over ? v : u) % 1, b = (over ? u : v) % 1;
-    return .25 + .5 * Math.sin(Math.PI * a) * (.55 + .45 * Math.sin(Math.PI * b)) + .14 * (n[y * N + x] - .5);
-  }; })());
-  const pile = fieldCanvas(N, (() => { const a = noiseField(N, 21, 5), b = noiseField(N, 22, 1), c = noiseField(N, 23); return (x, y) => .5 * a[y * N + x] + .35 * b[y * N + x] + .15 * c[y * N + x]; })());   // chenille: soft clumps of pile
-  const loops = (() => {                             // bouclé: a tangle of small yarn loops
-    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); let s = 31; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, N, N); g.lineCap = 'round';
-    for (let i = 0; i < 1500; i++) {
-      const x = r() * N, y = r() * N, rad = 2.5 + r() * 3.5, a0 = r() * 6.28, v = 120 + r() * 120;
-      for (const [ox, oy] of [[0, 0], [N, 0], [-N, 0], [0, N], [0, -N]]) {
-        g.strokeStyle = `rgba(20,20,20,.5)`; g.lineWidth = 3.4; g.beginPath(); g.arc(x + ox, y + oy, rad, a0, a0 + 4.6); g.stroke();
-        g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 2; g.beginPath(); g.arc(x + ox, y + oy, rad, a0, a0 + 4.6); g.stroke();
-      }
-    }
-    return c;
-  })();
-  const plaster = fieldCanvas(N, (() => { const a = noiseField(N, 3, 4), b = noiseField(N, 4, 1), c = noiseField(N, 5); return (x, y) => .45 * a[y * N + x] + .35 * b[y * N + x] + .2 * c[y * N + x]; })());   // roller-applied paint: soft orange peel + grain
-  const rp = (n, k) => { const t = new THREE.Texture(); t.repeat.set(n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-  const weaveN = reliefTex(weave, rp(12), 1.6), pileN = reliefTex(pile, rp(7), 2.4), loopsN = reliefTex(loops, rp(6), 2.2), plasterN = reliefTex(plaster, rp(2.5), 2);
-  // which normal map replaces a bump texture on a given material → [map, normal scale per unit of bump scale, most]
-  RELIEF.pick = m => m.bumpMap === plasterTex ? (m.bumpScale >= 1 ? [loopsN, .55, 1.1] : [plasterN, .8, .32])
-    : m.bumpMap === wovenTex ? (m.sheen > .5 ? [pileN, 1.3, .9] : [weaveN, .9, 1.1]) : null;
+{ // Real scanned CC0 photogrammetry PBR maps replace procedural bump maps on walls, ceilings & all fabrics (zero CPU generation!)
+  // Tuple: [normalMap, normalScalePerBump, maxNormalScale, roughnessMap]
+  RELIEF.pick = m => m.bumpMap === plasterTex ? (m.bumpScale >= 1 ? [PBR_SCAN.boucleN, .55, .95, PBR_SCAN.boucleR] : [PBR_SCAN.plasterN, .65, .28, PBR_SCAN.plasterR])
+    : m.bumpMap === wovenTex ? (m.sheen > .5 ? [PBR_SCAN.velvetN, .95, .75, PBR_SCAN.velvetR] : [PBR_SCAN.linenN, .75, .85, PBR_SCAN.linenR]) : null;
 }
 M.tundraGloss = M.tundra.clone();
 M.tundraGloss.onBeforeCompile = sh => {
@@ -3306,7 +3331,7 @@ const FM = {
   powderBlack: new THREE.MeshStandardMaterial({ color:0x1c1d1e, roughness:.55, metalness:.35 }),
   powderWhite: new THREE.MeshStandardMaterial({ color:0xeeece7, roughness:.5, metalness:.15 }),
   poufBeige: new THREE.MeshPhysicalMaterial({ color:0xd8ccb8, roughness:1, diffuseRoughness:.85, bumpMap:wovenTex, bumpScale:1.4 }),
-  boucle: new THREE.MeshPhysicalMaterial({ color:0xece6db, roughness:1, diffuseRoughness:.88, sheen:.45, sheenRoughness:.7, sheenColor:0xfbf8f2, bumpMap:plasterTex, bumpScale:1.2 }),
+  boucle: new THREE.MeshPhysicalMaterial({ color:0xf2ece1, map:PBR_SCAN.boucleD, normalMap:PBR_SCAN.boucleN, normalScale:new THREE.Vector2(.85, .85), roughnessMap:PBR_SCAN.boucleR, roughness:.96, diffuseRoughness:.88, sheen:.48, sheenRoughness:.68, sheenColor:0xfbf8f2 }),
   whiteMetal: new THREE.MeshStandardMaterial({ color:0xf1efea, roughness:.45, metalness:.2 }),
   oak:    new THREE.MeshStandardMaterial({ color:0xc4a27a, roughness:.6 }),
   metal:  new THREE.MeshStandardMaterial({ color:0x2b2c2d, roughness:.4, metalness:.6 }),
@@ -3317,15 +3342,15 @@ const FM = {
 };
 // Lazy-generated procedural PBR materials: only built on first selection (huge startup speedup on mobile & desktop!)
 lazyProp(FM, 'jolieOak',       () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.18, clearcoatRoughness:.42, ...wood(jolieWoodTex('#c79e6d', 'rgba(148,104,58,', 'rgba(228,198,154,')) }));
-lazyProp(FM, 'jolieWalnut',    () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.54, clearcoat:.2, clearcoatRoughness:.38, ...wood(jolieWoodTex('#573b27', 'rgba(34,20,12,', 'rgba(116,82,54,')) }));
+lazyProp(FM, 'jolieWalnut',    () => new THREE.MeshPhysicalMaterial({ color:0x7e5438, roughness:.56, clearcoat:.18, clearcoatRoughness:.40, map:scanTex(WALNUT_DIFF, 1, 1, true, Math.PI / 2), normalMap:scanTex(WALNUT_NOR, 1, 1, false, Math.PI / 2), normalScale:new THREE.Vector2(.4, .4), roughnessMap:scanTex(WALNUT_ROUGH, 1, 1, false, Math.PI / 2) }));
 lazyProp(FM, 'emperador',      () => new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.32, map:emperadorTex() }));
 lazyProp(FM, 'alvarTrav',      () => { const m = makeAlvarTravMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.76, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.46, .46), diffuseRoughness:.48, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
-lazyProp(FM, 'gentleWalnut',   () => { const m = makeGentleWalnutMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.38, .38), diffuseRoughness:.42, clearcoat:.14, clearcoatRoughness:.42, ior:1.48, envMapIntensity:.95 }); });
-lazyProp(FM, 'sapphireOak',    () => { const m = makeSapphireOakMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.64, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.36, .36), diffuseRoughness:.46, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
-lazyProp(FM, 'atlanticPine',   () => { const m = makeAtlanticPineMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.62, roughnessMap:m.rough, map:m.map, normalMap:m.normal, normalScale:new THREE.Vector2(.40, .40), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.48, ior:1.48, envMapIntensity:.92 }); });
-lazyProp(FM, 'morbylangaOak',  () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 1), true) }));
-lazyProp(FM, 'morbylangaOakB', () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.58, clearcoat:.14, clearcoatRoughness:.45, ...wood(morbylangaTex(false, 7), true) }));
-lazyProp(FM, 'morbylangaOakV', () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.56, clearcoat:.16, clearcoatRoughness:.42, ...wood(morbylangaTex(true, 3)) }));
+lazyProp(FM, 'gentleWalnut',   () => new THREE.MeshPhysicalMaterial({ color:0x8a5e40, roughness:.62, map:scanTex(WALNUT_DIFF, 1, 1, true), normalMap:scanTex(WALNUT_NOR, 1, 1), normalScale:new THREE.Vector2(.44, .44), roughnessMap:scanTex(WALNUT_ROUGH, 1, 1), diffuseRoughness:.42, clearcoat:.14, clearcoatRoughness:.42, ior:1.48, envMapIntensity:.95 }));
+lazyProp(FM, 'sapphireOak',    () => { const m = makeSapphireOakMaps(); return new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.68, map:m.map, normalMap:scanTex(OAK_NOR, 1, 1, false, Math.PI / 2), normalScale:new THREE.Vector2(.42, .42), roughnessMap:scanTex(OAK_ROUGH, 1, 1, false, Math.PI / 2), diffuseRoughness:.46, clearcoat:.08, clearcoatRoughness:.52, ior:1.48, envMapIntensity:.92 }); });
+lazyProp(FM, 'atlanticPine',   () => new THREE.MeshPhysicalMaterial({ color:0xe8d0b5, roughness:.66, map:scanTex(PINE_DIFF, 1, 1, true), normalMap:scanTex(PINE_NOR, 1, 1), normalScale:new THREE.Vector2(.44, .44), roughnessMap:scanTex(PINE_ROUGH, 1, 1), diffuseRoughness:.44, clearcoat:.10, clearcoatRoughness:.48, ior:1.48, envMapIntensity:.92 }));
+lazyProp(FM, 'morbylangaOak',  () => new THREE.MeshPhysicalMaterial({ color:0x9b7454, roughness:.60, clearcoat:.14, clearcoatRoughness:.44, map:scanTex(OAK_DIFF, 1.3, .55, true, Math.PI / 2, .05, .10), normalMap:scanTex(OAK_NOR, 1.3, .55, false, Math.PI / 2, .05, .10), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, 1.3, .55, false, Math.PI / 2, .05, .10) }));
+lazyProp(FM, 'morbylangaOakB', () => new THREE.MeshPhysicalMaterial({ color:0x926d4e, roughness:.60, clearcoat:.14, clearcoatRoughness:.44, map:scanTex(OAK_DIFF, 1.3, .55, true, Math.PI / 2, .52, .63), normalMap:scanTex(OAK_NOR, 1.3, .55, false, Math.PI / 2, .52, .63), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, 1.3, .55, false, Math.PI / 2, .52, .63) }));
+lazyProp(FM, 'morbylangaOakV', () => new THREE.MeshPhysicalMaterial({ color:0x956f50, roughness:.58, clearcoat:.16, clearcoatRoughness:.42, map:scanTex(OAK_DIFF, .55, 1.2, true, 0, .27, .35), normalMap:scanTex(OAK_NOR, .55, 1.2, false, 0, .27, .35), normalScale:new THREE.Vector2(.45, .45), roughnessMap:scanTex(OAK_ROUGH, .55, 1.2, false, 0, .27, .35) }));
 lazyProp(FM, 'maupiAcaciaA',   () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(1), true) }));
 lazyProp(FM, 'maupiAcaciaB',   () => new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.44, clearcoat:.24, clearcoatRoughness:.34, ...wood(maupiAcaciaTex(5), true) }));
 
@@ -5504,11 +5529,11 @@ roof.position.y = 3.08; roof.castShadow = true; roof.receiveShadow = false; scen
 roof.raycast = () => {};
 { // Real Italian condo stairwell landing outside the front door (only visible in Cammina via roof.visible = INSIDE):
   // seals direct sun AND eliminates the bright exterior void when the front door is open!
-  const landMat = new THREE.MeshStandardMaterial({ color:0xd8d3c9, roughness:.92, side:THREE.BackSide });
-  const landing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.5, 2.37), landMat);
-  landing.position.set(wx(635), 1.55 - 3.06, wz(1031.7)); landing.castShadow = true; landing.receiveShadow = true; landing.raycast = () => {}; roof.add(landing);
-  const landFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 2.35), new THREE.MeshStandardMaterial({ color:0x9f9b93, roughness:.72 }));
-  landFloor.rotation.x = -Math.PI / 2; landFloor.position.set(wx(635), -3.075, wz(1031.7)); landFloor.receiveShadow = true; landFloor.raycast = () => {}; roof.add(landFloor);
+  const landMat = new THREE.MeshStandardMaterial({ color:0x888177, roughness:.96, envMapIntensity:.14, side:THREE.BackSide, shadowSide:THREE.DoubleSide });
+  const landing = new THREE.Mesh(new THREE.BoxGeometry(1.96, 3.5, 2.40), landMat);
+  landing.position.set(wx(635), 1.55 - 3.06, wz(1031.5)); landing.castShadow = true; landing.receiveShadow = true; landing.raycast = () => {}; roof.add(landing);
+  const landFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.94, 2.38), new THREE.MeshStandardMaterial({ color:0x6f6a62, roughness:.78, envMapIntensity:.16 }));
+  landFloor.rotation.x = -Math.PI / 2; landFloor.position.set(wx(635), -3.075, wz(1031.5)); landFloor.receiveShadow = true; landFloor.raycast = () => {}; roof.add(landFloor);
 }
 { const ovK = gtao._overrideVisibility ? '_overrideVisibility' : 'overrideVisibility', rvK = gtao._restoreVisibility ? '_restoreVisibility' : 'restoreVisibility';
   const ov = gtao[ovK].bind(gtao), rv = gtao[rvK].bind(gtao); let was = false, gw = false;
@@ -5523,102 +5548,37 @@ if (sky.material.uniforms.cloudCoverage) {             // Three.js r187 volumetr
   sky.material.uniforms.cloudElevation.value = .55;
   sky.material.uniforms.cloudScale.value = 1.5;
 }
-// Lightweight 360° exterior panorama of a generic city square seen from the 4th floor — 1 single draw call (~0.01 ms),
-// zero impact on interior 60 FPS (excluded from GI/AO/shadows).
-// Cylinder UV compass: u = 0.25 → East (+X, square side, balcony/living/bed2), u = 0.75 → West (-X, bed1/courtyard side).
+// Real 360° photographic sunlit Italian piazza panorama (CC0 Poly Haven, Palermo Square) — 1 single draw call,
+// zero CPU canvas generation at startup, giving photorealistic palazzi, trees & Mediterranean sky outside every window!
 const cityBackdrop = (() => {
-  const W = 2048, H = 512, sc = IS_MOBILE ? .5 : 1;
-  const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc;
-  const g = c.getContext('2d'); let s = 73; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const cN = document.createElement('canvas'); cN.width = W * sc; cN.height = H * sc; const gN = cN.getContext('2d');
-  const b = IS_MOBILE ? c : document.createElement('canvas'); if (!IS_MOBILE) { b.width = W; b.height = H; } const gb = b.getContext('2d');
-  if (IS_MOBILE) { gb.scale(sc, sc); gN.scale(sc, sc); }
-  // 4th-floor horizon sits slightly below eye level: open sky above, the square below
-  const horiz = H * .56;
-  const ground = gb.createLinearGradient(0, horiz - 30, 0, H);
-  ground.addColorStop(0, 'rgba(216,218,220,0)'); ground.addColorStop(.2, 'rgba(196,195,190,.88)'); ground.addColorStop(1, 'rgba(130,130,128,1)');
-  gb.fillStyle = ground; gb.fillRect(0, horiz - 30, W, H - horiz + 30);
-  // distant flat urban silhouette on the horizon
-  gb.fillStyle = 'rgba(182,186,190,.48)';
-  for (let x = 0; x < W; x += 64) gb.fillRect(x, horiz - 22 - Math.round(rnd() * 14), 56, 32);
-  // 1960s–70s residential palazzi (clinker brick, warm travertine/ceppo, tortora & cream plaster) — wider piazza spacing on East (u ≈ 0.25)
-  const pal = ['#dcd6ca', '#cfc7b9', '#b88369', '#e2ddd3', '#c4bbb0', '#a97b65'];
-  const awningCols = ['#4b6654', '#b8834a', '#cfc9be', '#5c6b63'];
-  for (let x = 0; x < W;) {
-    const u = x / W, isEastPiazza = Math.abs(u - .25) < .16;
-    const bw = (isEastPiazza ? 76 : 64) + Math.round(rnd() * 92);
-    // 4th-floor viewpoint: opposite 6–7 storey palazzi across the square (East) & closer residential blocks (West)
-    const top = Math.round(H * (isEastPiazza ? (.42 + rnd() * .11) : (.36 + rnd() * .12)));
-    const col = pal[Math.floor(rnd() * pal.length)], clinker = col === '#b88369' || col === '#a97b65';
-    gb.fillStyle = col; gb.fillRect(x, top, bw - 3, H - top);
-    // stone coping + recessed attico terrace
-    gb.fillStyle = '#e5e0d8'; gb.fillRect(x - 1, top - 4, bw - 1, 5);
-    gb.fillStyle = 'rgba(55,52,48,.22)'; gb.fillRect(x, top + 1, bw - 3, 5);
-    if (rnd() < .5) {
-      gb.fillStyle = '#e3ded6'; gb.fillRect(x + bw * .15, top - 22, bw * .7, 19);
-      gb.fillStyle = '#9b8d80'; gb.fillRect(x + bw * .13, top - 25, bw * .74, 3);
+  const tx = _scanLoader.load(PIAZZA_360);
+  tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(38, 48, 24),
+    new THREE.MeshBasicMaterial({ map:tx, side:THREE.BackSide, depthWrite:false, fog:false }));
+  // Crisp warm-lit distant Italian palazzo windows overlay (visible only at night)
+  const cN = document.createElement('canvas'); cN.width = 2048; cN.height = 512;
+  const gN = cN.getContext('2d'); let s = 73; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let row = 0; row < 3; row++) {
+    const ry = 218 + row * 34;
+    for (let x = 16; x < 2032; x += 22 + Math.round(rnd() * 14)) {
+      if (rnd() > .26) continue;
+      const w = 5 + Math.round(rnd() * 3), h = 11 + Math.round(rnd() * 4);
+      const warm = 195 + Math.round(rnd() * 40), b = 110 + Math.round(rnd() * 50), a = .42 + rnd() * .42;
+      gN.fillStyle = `rgba(255,${warm},${b},${a})`;
+      gN.fillRect(x, ry + (rnd() - .5) * 4, w, h);
     }
-    // horizontal concrete/stone balcony slabs + dark iron railings + tapparelle windows + awnings
-    const floors = 6, fh = 32;
-    for (let fl = 0; fl < floors; fl++) {
-      const fy = top + 12 + fl * fh; if (fy > H - 20) break;
-      const hasBalc = rnd() < .68;
-      const nWin = Math.max(2, Math.floor((bw - 14) / 22));
-      for (let k = 0; k < nWin; k++) {
-        const wx0 = x + 8 + k * ((bw - 18) / nWin);
-        gb.fillStyle = 'rgba(50,52,56,.58)'; gb.fillRect(wx0, fy, 11, 19);
-        gb.fillStyle = clinker ? 'rgba(78,74,68,.5)' : 'rgba(90,94,88,.45)'; gb.fillRect(wx0, fy, 11, 5); // tapparella box
-        if (rnd() < .24) {                                     // warm evening windows at night
-          gN.fillStyle = `rgba(255,${202 + Math.round(rnd() * 34)},${125 + Math.round(rnd() * 40)},${.55 + rnd() * .35})`;
-          gN.fillRect(wx0 + 1, fy + 5, 9, 13);
-        }
-      }
-      if (hasBalc) {
-        gb.fillStyle = '#dfdbd2'; gb.fillRect(x + 3, fy + 17, bw - 9, 3.5);             // balcony slab
-        gb.fillStyle = 'rgba(48,50,52,.36)'; gb.fillRect(x + 4, fy + 10, bw - 11, 7);   // dark iron railing
-        if (rnd() < .26) {                                                               // balcony awning
-          gb.fillStyle = awningCols[Math.floor(rnd() * awningCols.length)];
-          gb.fillRect(x + 6, fy + 1, Math.min(28, bw - 16), 8);
-        }
-      }
-    }
-    x += bw + (isEastPiazza && rnd() < .35 ? 18 : 2);          // wider street gaps across the square
   }
-  // Lush plane/linden trees in the square's gardens (East, u ≈ 0.14..0.38) + courtyard greenery (West)
-  const tree = (px, py, rw, rh) => {
-    gb.fillStyle = '#5a5046'; gb.fillRect(px - 2.5, py + rh * .2, 5, H - py);
-    for (const [ox, oy, sr] of [[-.32, .12, .52], [.32, .10, .50], [0, -.18, .58], [-.15, -.04, .54], [.18, -.02, .52]]) {
-      const cx = px + ox * rw, cy = py + oy * rh, r = rw * sr;
-      const gr = gb.createRadialGradient(cx, cy - r * .2, 2, cx, cy, r);
-      gr.addColorStop(0, 'rgba(84,114,72,.92)'); gr.addColorStop(.65, 'rgba(64,92,56,.86)'); gr.addColorStop(1, 'rgba(64,92,56,0)');
-      gb.fillStyle = gr; gb.beginPath(); gb.arc(cx, cy, r, 0, Math.PI * 2); gb.fill();
-    }
-  };
-  for (const [u, yk, rw, rh] of [
-    [.17, .63, 40, 32], [.215, .59, 46, 36], [.25, .62, 44, 34], [.29, .58, 48, 38], [.335, .61, 42, 34],  // square trees (East)
-    [.69, .68, 36, 28], [.76, .66, 42, 32], [.82, .69, 34, 26],                                              // West courtyard trees
-  ]) tree(u * W, H * yk, rw, rh);
-  // warm ambient street-lamp glow down in the square at night
-  const stGlow = gN.createLinearGradient(0, H * .72, 0, H);
-  stGlow.addColorStop(0, 'rgba(255,190,110,0)'); stGlow.addColorStop(1, 'rgba(255,180,95,.28)');
-  gN.fillStyle = stGlow; gN.fillRect(0, H * .72, W, H * .28);
-  // soft aerial haze + subtle optical depth-of-field blur
-  const haze = gb.createLinearGradient(0, H * .34, 0, H);
-  haze.addColorStop(0, 'rgba(232,238,244,0)'); haze.addColorStop(.38, 'rgba(232,235,240,.32)'); haze.addColorStop(1, 'rgba(218,220,222,.20)');
-  gb.fillStyle = haze; gb.fillRect(0, H * .34, W, H * .66);
-  if (!IS_MOBILE) {
-    g.filter = 'blur(2px)'; g.drawImage(b, 0, 0);
-  }
-  const bN = IS_MOBILE ? cN : document.createElement('canvas');
-  if (!IS_MOBILE) { bN.width = W; bN.height = H; const gNb = bN.getContext('2d'); gNb.filter = 'blur(2.4px)'; gNb.drawImage(cN, 0, 0); }
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.anisotropy = 4;
-  const txN = new THREE.CanvasTexture(bN); txN.colorSpace = THREE.SRGBColorSpace; txN.wrapS = THREE.RepeatWrapping;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 22, 48, 1, true),
-    new THREE.MeshBasicMaterial({ map:tx, side:THREE.BackSide, transparent:true, depthWrite:false, fog:false }));
-  const mN = new THREE.Mesh(new THREE.CylinderGeometry(27.6, 27.6, 22, 48, 1, true),
+  const stGlow = gN.createLinearGradient(0, 320, 0, 512);
+  stGlow.addColorStop(0, 'rgba(255,180,95,0)'); stGlow.addColorStop(1, 'rgba(255,170,85,.18)');
+  gN.fillStyle = stGlow; gN.fillRect(0, 320, 2048, 192);
+  const txN = new THREE.CanvasTexture(cN); txN.colorSpace = THREE.SRGBColorSpace; txN.wrapS = THREE.RepeatWrapping; txN.anisotropy = 4;
+  const mN = new THREE.Mesh(new THREE.CylinderGeometry(34, 34, 22, 48, 1, true),
     new THREE.MeshBasicMaterial({ map:txN, side:THREE.BackSide, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false }));
   m.add(mN); m.userData.nightWin = mN;
-  m.position.y = 2.1; m.visible = false; m.frustumCulled = false; m.raycast = () => {}; mN.raycast = () => {};
+  // Rotate so warm Italian residential palazzi, balconies & trees face the East living windows & balcony (and dome/palms face West),
+  // shifted down for an authentic 2nd/3rd-floor view of upper facades, treetops & Mediterranean sky
+  m.rotation.y = -1.13; m.position.y = -4.2;
+  m.visible = false; m.frustumCulled = false; m.raycast = () => {}; mN.raycast = () => {};
   scene.add(m);
   return m;
 })();
@@ -6577,9 +6537,9 @@ renderer.setAnimationLoop(() => {
   if (INSIDE) {
     const exp = Math.max(renderer.toneMappingExposure, .5);
     // keep exterior buildings balanced against indoor exposure (warm sunlit facades by day, moody silhouette + glowing windows by night)
-    cityBackdrop.material.color.setHex(NIGHT ? 0x1e2538 : 0xfff8ef).multiplyScalar((NIGHT ? .14 : 1.15) / exp);
+    cityBackdrop.material.color.setHex(NIGHT ? 0x162036 : 0xfff8ef).multiplyScalar((NIGHT ? .15 : 1.15) / exp);
     cityBackdrop.userData.nightWin.visible = NIGHT;
-    if (NIGHT) cityBackdrop.userData.nightWin.material.color.setHex(0xffe0a8).multiplyScalar(1.1 / exp);
+    if (NIGHT) cityBackdrop.userData.nightWin.material.color.setHex(0xffd996).multiplyScalar(.85 / exp);
     // subtle warm sunlit backlighting through sheer linen curtains by day
     curtainMat.emissiveIntensity = NIGHT ? 0 : .055 / exp;
   } else curtainMat.emissiveIntensity = 0;
