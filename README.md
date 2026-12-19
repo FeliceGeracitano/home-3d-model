@@ -4,6 +4,10 @@ Interactive 3D model of an apartment, built with [Three.js](https://threejs.org/
 
 **Live:** <https://main.d2i49pzpszs17n.amplifyapp.com>
 
+[![Walk-through of the apartment: living room, dining area, kitchen, hallway and bedroom](docs/images/walkthrough.gif)](https://main.d2i49pzpszs17n.amplifyapp.com)
+
+*Walk-through mode (`Cammina`): move with `W` `A` `S` `D`, look around with the mouse. See [Features](docs/features.md) for everything else.*
+
 ## Quick start
 
 ```bash
